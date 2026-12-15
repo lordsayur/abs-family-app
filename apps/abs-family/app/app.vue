@@ -36,11 +36,11 @@ useHead({
 </script>
 
 <template>
-  <div class="app" :class="{ wide: route.path.startsWith('/family-database') }">
-    <header class="bar">
-      <h1>ABS <span>Family</span></h1>
-      <button class="icon-btn" aria-label="Toggle theme" @click="toggle">{{ theme === 'dark' ? '☀' : '☾' }}</button>
-    </header>
+  <header class="bar">
+    <h1><NuxtLink to="/" aria-label="ABS Family home">ABS <span>Family</span></NuxtLink></h1>
+    <button class="icon-btn" aria-label="Toggle theme" @click="toggle">{{ theme === 'dark' ? '☀' : '☾' }}</button>
+  </header>
+  <div class="app" :class="{ wide: route.path.startsWith('/family-database'), home: route.path === '/', tree: route.path.replace(/\/$/, '') === '/family-tree' }">
     <NuxtPage />
   </div>
   <KeyHelp />

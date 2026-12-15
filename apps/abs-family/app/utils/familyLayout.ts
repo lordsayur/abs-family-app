@@ -21,7 +21,25 @@ export interface Placed {
 }
 
 interface Kid { unit: Unit; ax: number; atBottom: boolean }
-interface Unit { owner: FamilyMember; ms: FamilyMember[]; ownerIdx: number; kids: Kid[]; w: number; unitW: number }
+interface Unit { owner: FamilyMember; ms: FamilyMember[]; ownerIdx: number; kids: Kid[]; w: number; unitW: number; hidden: number; locked: boolean }
+
+export interface LayoutOpts {
+  /** owner ids whose children are all hidden */
+  folded?: Set<string>
+  /** owner ids exempt from `limit` */
+  showAll?: Set<string>
+  /** show only the first N children of each couple (0 = no limit) */
+  limit?: number
+  /** draw only this member's family, starting from them instead of the topmost ancestor */
+  focusId?: string
+  /** generations below the focus member to draw (0 = all) */
+  depth?: number
+  /** generation number of the focus member, for the row labels */
+  focusGen?: number
+}
+
+/** Fold/unfold chip drawn under a couple; `hidden` children are not drawn, `locked` = cut by the focus depth. */
+export interface Chip { x: number; y: number; id: string; hidden: number; locked: boolean }
 
 // x of the gap between cards g and g+1, relative to the row's left edge
 const gapX = (g: number) => (g + 1) * NODE_W + g * COUPLE_GAP + COUPLE_GAP / 2
@@ -33,32 +51,39 @@ const kidsWidth = (kids: Kid[]) => kids.reduce((s, k) => s + k.unit.w, 0) + Math
  * A member's row is [...even-numbered spouses, member, ...odd-numbered spouses] so the first two marriages sit adjacent;
  * children hang from the gap next to the spouse they were had with.
  */
-export function layoutTree(members: FamilyMember[], rootId: string) {
+export function layoutTree(members: FamilyMember[], rootId: string, opts: LayoutOpts = {}) {
   const byId = new Map(members.map((m) => [m.id, m]))
   const root = byId.get(rootId)
   const placed: Placed[] = []
   const edges: { d: string; ex?: boolean }[] = []
-  if (!root) return { placed, edges, gens: [], minX: 0, center: { x: 0, y: NODE_H / 2 } }
+  const chips: Chip[] = []
+  if (!root) return { placed, edges, chips, gens: [], minX: 0, center: { x: 0, y: NODE_H / 2 } }
 
+  const focus = opts.focusId ? byId.get(opts.focusId) : undefined
   const seen = new Set<string>()
-  const build = (m: FamilyMember): Unit => {
+  const build = (m: FamilyMember, level = 0): Unit => {
     const sps = [...m.spouseIds, ...m.exSpouseIds].map((id) => byId.get(id)).filter((s): s is FamilyMember => !!s && !seen.has(s.id))
     const left = sps.filter((_, i) => i % 2 === 1).reverse()
     const ms = [...left, m, ...sps.filter((_, i) => i % 2 === 0)]
     const ownerIdx = left.length
     ms.forEach((x) => seen.add(x.id))
     const idx = new Map(ms.map((x, i) => [x.id, i]))
-    const kids = members
-      .filter((c) => !seen.has(c.id) && ((c.fatherId && idx.has(c.fatherId)) || (c.motherId && idx.has(c.motherId))))
+    const all = members.filter((c) => !seen.has(c.id) && ((c.fatherId && idx.has(c.fatherId)) || (c.motherId && idx.has(c.motherId))))
+    const locked = !!focus && !!opts.depth && level >= opts.depth
+    const keep = locked || opts.folded?.has(m.id)
+      ? 0
+      : opts.limit && !opts.showAll?.has(m.id) ? opts.limit : all.length
+    const shown = keep >= all.length ? all : [...all].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)).slice(0, keep)
+    const kids = shown
       .map((c): Kid => {
         const si = [c.fatherId, c.motherId].map((p) => (p ? idx.get(p) : undefined)).find((i) => i !== undefined && i !== ownerIdx)
         return si === undefined
-          ? { unit: build(c), ax: ownerIdx * (NODE_W + COUPLE_GAP) + NODE_W / 2, atBottom: true }
-          : { unit: build(c), ax: gapX(si > ownerIdx ? si - 1 : si), atBottom: false }
+          ? { unit: build(c, level + 1), ax: ownerIdx * (NODE_W + COUPLE_GAP) + NODE_W / 2, atBottom: true }
+          : { unit: build(c, level + 1), ax: gapX(si > ownerIdx ? si - 1 : si), atBottom: false }
       })
       .sort((a, b) => pos(a) - pos(b) || a.ax - b.ax) // by position, unnumbered last
     const unitW = ms.length * NODE_W + (ms.length - 1) * COUPLE_GAP
-    return { owner: m, ms, ownerIdx, kids, unitW, w: Math.max(unitW, kidsWidth(kids)) }
+    return { owner: m, ms, ownerIdx, kids, unitW, w: Math.max(unitW, kidsWidth(kids)), hidden: all.length - shown.length, locked: locked && all.length > 0 }
   }
 
   const place = (u: Unit, left: number, depth: number) => {
@@ -78,6 +103,7 @@ export function layoutTree(members: FamilyMember[], rootId: string) {
         edges.push({ d: `M${x0 + gapX(i) - COUPLE_GAP / 2} ${y + NODE_H / 2}h${COUPLE_GAP}`, ex: u.owner.exSpouseIds.includes(spouse.id) })
       }
     })
+    if (u.kids.length || u.hidden) chips.push({ x: x0 + u.unitW - 46, y: y + NODE_H - 10, id: u.owner.id, hidden: u.hidden, locked: u.locked })
     const midY = y + NODE_H + LEVEL_GAP / 2
     let x = left + (u.w - kidsWidth(u.kids)) / 2
     for (const k of u.kids) {
@@ -89,8 +115,8 @@ export function layoutTree(members: FamilyMember[], rootId: string) {
   }
 
   // start from the topmost known ancestor so added parents appear above the root couple
-  let top = root
-  for (let g = byId.get(top.fatherId ?? top.motherId ?? ''); g; g = byId.get(g.fatherId ?? g.motherId ?? '')) top = g
+  let top = focus ?? root
+  if (!focus) for (let g = byId.get(top.fatherId ?? top.motherId ?? ''); g; g = byId.get(g.fatherId ?? g.motherId ?? '')) top = g
 
   const tree = build(top)
   place(tree, -tree.w / 2, 0)
@@ -127,7 +153,7 @@ export function layoutTree(members: FamilyMember[], rootId: string) {
     })
   }
 
-  const row = placed.filter((p) => p.ownerId === rootId)
+  const row = focus ? [] : placed.filter((p) => p.ownerId === rootId) // a focused view has no in-law ancestors
   const rootIdx = row.findIndex((p) => p.member.id === rootId)
   row
     .map((p, i) => ({ p, i }))
@@ -153,10 +179,18 @@ export function layoutTree(members: FamilyMember[], rootId: string) {
       }
       placePed(pd, left + shift, depth, cardCx, placed, edges)
     })
-  const rootPlaced = placed.filter((p) => p.member.id === rootId || p.member.id === (root.spouseIds[0] ?? root.exSpouseIds[0]))
+  const anchor = focus ?? root
+  const rootPlaced = placed.filter((p) => p.member.id === anchor.id || p.member.id === (anchor.spouseIds[0] ?? anchor.exSpouseIds[0]))
   const cx = rootPlaced.reduce((s, p) => s + p.x + NODE_W / 2, 0) / rootPlaced.length
   // generation rows: the root couple is generation 1, their parents 0, children 2, and so on
   const rootY = rootPlaced[0]!.y
-  const gens = [...new Set(placed.map((p) => p.y))].sort((a, b) => a - b).map((y) => ({ y, n: Math.round((y - rootY) / (NODE_H + LEVEL_GAP)) + 1 }))
-  return { placed, edges, gens, minX: Math.min(...placed.map((p) => p.x)), center: { x: cx, y: rootY + NODE_H / 2 } }
+  const gens = [...new Set(placed.map((p) => p.y))].sort((a, b) => a - b).map((y) => ({ y, n: Math.round((y - rootY) / (NODE_H + LEVEL_GAP)) + (focus ? opts.focusGen ?? 1 : 1) }))
+  return { placed, edges, chips, gens, minX: Math.min(...placed.map((p) => p.x)), center: { x: cx, y: rootY + NODE_H / 2 } }
+}
+
+/** member id → generation number, as labelled on the full tree */
+export function memberGenerations(members: FamilyMember[]) {
+  const l = layoutTree(members, ROOT_ID)
+  const byY = new Map(l.gens.map((g) => [g.y, g.n]))
+  return new Map(l.placed.map((p) => [p.member.id, byY.get(p.y)!]))
 }

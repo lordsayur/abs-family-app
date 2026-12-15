@@ -46,6 +46,8 @@ export interface FamilyEvent {
   link: string | null
   startTime: string | null // HH:MM, 24-hour
   endTime: string | null
+  /** rich text as HTML; run it through sanitizeHtml before showing */
+  details: string | null
 }
 
 export type RsvpStatus = 'going' | 'maybe' | 'not_going'

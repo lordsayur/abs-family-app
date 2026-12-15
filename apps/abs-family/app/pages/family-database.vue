@@ -2,21 +2,18 @@
 const { members, status, pending } = useFamilyMembers()
 
 // generation numbers come from the tree layout, so they always match the Family Tree labels
-const generations = computed(() => {
-  const l = layoutTree(members.value, ROOT_ID)
-  const byY = new Map(l.gens.map((g) => [g.y, g.n]))
-  return new Map(l.placed.map((p) => [p.member.id, byY.get(p.y)!]))
-})
+const generations = computed(() => memberGenerations(members.value))
 const rows = computed(() => buildRows(members.value, generations.value))
 
 const filters = reactive(emptyFilters())
+const month = Number(useRoute().query.month) // from the home page shortcut
+if (Number.isInteger(month) && month >= 1 && month <= 12) filters.month = month
 const clearFilters = () => Object.assign(filters, emptyFilters())
 const active = computed(() => activeFilters(filters))
 const generationOptions = computed(() => [...new Set(rows.value.map((r) => r.generation).filter((g): g is number => g !== null))].sort((a, b) => a - b))
 
 // anyone who has children can be picked as the father/mother
 const parentOptions = computed(() => rows.value.filter((r) => r.children).map((r) => r.m).sort((a, b) => a.name.localeCompare(b.name)))
-const DEPTHS = [[1, 'Children only'], [2, 'Children and grandchildren'], [3, 'Up to 3 generations down'], [4, 'Up to 4 generations down'], [0, 'All descendants']] as const
 
 // chosen columns are remembered on this device
 const COLS_KEY = 'abs-family:db-columns:v1'

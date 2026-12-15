@@ -61,6 +61,14 @@ const edit = async (e: Event, field: 'name' | 'date' | 'place' | 'link' | 'start
   try { await update(id, { [field]: v || null }) } catch (err) { el.value = old; editError.value = (err as Error).message }
 }
 const editError = ref('')
+const safeDetails = computed(() => sanitizeHtml(event.value?.details))
+const editing = ref(false)
+const draft = ref('')
+const startDetails = () => { draft.value = event.value?.details ?? ''; editing.value = true }
+const saveDetails = async () => {
+  editError.value = ''
+  try { await update(id, { details: isBlankHtml(draft.value) ? null : draft.value }); editing.value = false } catch (err) { editError.value = (err as Error).message }
+}
 const confirmDelete = ref(false)
 const del = async () => {
   try { await removeEvent(id); await navigateTo('/events') } catch (err) { editError.value = (err as Error).message }
@@ -83,6 +91,19 @@ const withdraw = () => run(async () => { await remove(memberId.value); choice.va
       <div v-if="event.link"><dt /><dd><a :href="event.link" target="_blank" rel="noopener noreferrer">Open link ↗</a></dd></div>
     </dl>
     <p v-if="editError" class="hint err left" role="alert">{{ editError }}</p>
+
+    <section>
+      <h3 class="section-title">Details</h3>
+      <template v-if="editing">
+        <RichEditor v-model="draft" />
+        <div class="actions"><button class="btn primary" @click="saveDetails">Save details</button><button class="link" @click="editing = false">Cancel</button></div>
+      </template>
+      <template v-else>
+        <div v-if="safeDetails" class="rich" v-html="safeDetails" />
+        <p v-else class="hint left">No details yet.</p>
+        <button class="btn small" @click="startDetails">{{ safeDetails ? 'Edit details' : 'Add details' }}</button>
+      </template>
+    </section>
 
     <section>
       <h3 class="section-title">RSVP</h3>

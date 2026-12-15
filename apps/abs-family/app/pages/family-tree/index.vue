@@ -1,6 +1,66 @@
 <script setup lang="ts">
 const { members, status, pending, syncNow, get, update, addSpouse, addChildren } = useFamilyMembers()
-const layout = computed(() => layoutTree(members.value, ROOT_ID))
+const generations = computed(() => memberGenerations(members.value))
+const rows = computed(() => buildRows(members.value, generations.value))
+
+// folds, child limit and focus are remembered on this device
+const VIEW_KEY = 'abs-family:tree-view:v1'
+const saved = reactive({ folded: [] as string[], showAll: [] as string[], limit: 0, focusId: '', depth: 0 })
+if (import.meta.client) {
+  try { Object.assign(saved, JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}')) } catch { /* keep defaults */ }
+  const f = useRoute().query.focus
+  if (typeof f === 'string') Object.assign(saved, { focusId: f, depth: 0 })
+}
+watch(saved, (v) => localStorage.setItem(VIEW_KEY, JSON.stringify(v)), { deep: true })
+
+const layout = computed(() => layoutTree(members.value, ROOT_ID, {
+  folded: new Set(saved.folded), showAll: new Set(saved.showAll), limit: saved.limit,
+  focusId: saved.focusId, depth: saved.depth, focusGen: generations.value.get(saved.focusId),
+}))
+const parentOptions = computed(() => rows.value.filter((r) => r.children).map((r) => r.m).sort((a, b) => a.name.localeCompare(b.name)))
+const toggleFold = (id: string, hidden: number) => {
+  saved.folded = saved.folded.filter((x) => x !== id)
+  if (hidden) saved.showAll = [...saved.showAll, id]
+  else saved.folded = [...saved.folded, id]
+}
+
+const q = ref('')
+const hit = ref('')
+const matches = computed(() => {
+  const t = q.value.trim().toLowerCase()
+  return t ? members.value.filter((m) => m.name.toLowerCase().includes(t)).slice(0, 6) : []
+})
+const nameOf = (id: string | null) => members.value.find((m) => m.id === id)?.name
+// show the member: leave a focus that excludes them, unfold their ancestors, then pan to their card
+const reveal = async (id: string) => {
+  const byId = new Map(members.value.map((m) => [m.id, m]))
+  const start = byId.get(id)
+  if (!start) return
+  q.value = ''
+  const mine = [start, ...start.spouseIds.map((s) => byId.get(s)!).filter(Boolean)]
+  const inFocus = saved.focusId && (() => {
+    const line = descendants(rows.value, saved.focusId, saved.depth)
+    return mine.some((m) => m.id === saved.focusId || line.has(m.id) || byId.get(saved.focusId)?.spouseIds.includes(m.id))
+  })()
+  if (saved.focusId && !inFocus) saved.focusId = ''
+  const up = new Set<string>()
+  for (let todo = [...mine]; todo.length;) {
+    const m = todo.pop()!
+    if (up.has(m.id)) continue
+    up.add(m.id)
+    todo.push(...[m.fatherId, m.motherId, ...m.spouseIds, ...m.exSpouseIds].map((x) => byId.get(x ?? '')).filter((x): x is NonNullable<typeof x> => !!x))
+  }
+  saved.folded = saved.folded.filter((x) => !up.has(x))
+  saved.showAll = [...new Set([...saved.showAll, ...up])]
+  await nextTick()
+  const p = layout.value.placed.find((x) => x.member.id === id)
+  if (!p) return
+  const r = stage.value!.getBoundingClientRect()
+  view.x = r.width / 2 - (p.x + NODE_W / 2) * view.k
+  view.y = r.height / 2 - (p.y + NODE_H / 2) * view.k
+  hit.value = id
+  setTimeout(() => { if (hit.value === id) hit.value = '' }, 2500)
+}
 const editingId = ref<string>()
 const draft = ref('')
 const vFocus = { mounted: (el: HTMLInputElement) => { el.focus(); el.select() } }
@@ -45,6 +105,7 @@ const onKey = (e: KeyboardEvent) => {
   const run = keys[e.key]
   if (run) { e.preventDefault(); run() }
 }
+watch(() => [saved.focusId, saved.depth], () => nextTick(recenter))
 onMounted(() => { recenter(); window.addEventListener('keydown', onKey) })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
@@ -67,6 +128,8 @@ const pinchDist = () => {
 const onTap = async (t: HTMLElement) => {
   const id = t.closest<HTMLElement>('[data-id]')?.dataset.id
   if (!id) return
+  const fold = t.closest<HTMLElement>('[data-fold]')
+  if (fold) return fold.hasAttribute('disabled') ? undefined : toggleFold(id, Number(fold.dataset.fold))
   const add = t.closest<HTMLElement>('[data-add]')?.dataset.add
   if (add === 'child') {
     const [c] = await addChildren(id, [{ name: 'New child', gender: null, birthDate: null, position: null }])
@@ -128,7 +191,7 @@ const wheel = (e: WheelEvent) => {
       <svg class="tree-edges"><path v-for="(e, i) in layout.edges" :key="i" :d="e.d" :class="{ ex: e.ex }" /></svg>
       <div
         v-for="p in layout.placed" :key="p.member.id" class="node" :data-id="p.member.id" :data-owner="p.ownerId"
-        :class="{ root: p.member.id === ROOT_ID || p.member.spouseIds.includes(ROOT_ID), ex: p.ex }"
+        :class="{ root: p.member.id === ROOT_ID || p.member.spouseIds.includes(ROOT_ID), ex: p.ex, hit: p.member.id === hit }"
         :style="{ left: `${p.x}px`, top: `${p.y}px`, width: `${NODE_W}px`, height: `${NODE_H}px` }"
       >
         <MemberAvatar :member="p.member" />
@@ -138,7 +201,32 @@ const wheel = (e: WheelEvent) => {
         <button v-if="p.childBtn" class="mini mini-child" data-add="child" aria-label="Add child">+</button>
         <button v-if="p.addSpouse" class="mini" :class="`mini-spouse-${p.addSpouse}`" data-add="spouse" aria-label="Add spouse">+</button>
       </div>
+      <button
+        v-for="c in layout.chips" :key="c.id" class="fold" :data-id="c.id" :data-fold="c.hidden" :disabled="c.locked"
+        :style="{ left: `${c.x}px`, top: `${c.y}px` }" :aria-label="c.hidden ? `Show ${c.hidden} hidden children` : 'Hide children'"
+      >{{ c.hidden ? `▸ +${c.hidden}` : '▾' }}</button>
     </div>
+  </div>
+  <div class="tree-bar">
+    <div class="tree-search">
+      <input v-model="q" type="search" placeholder="Search member…" aria-label="Search member" @keydown.enter="matches[0] && reveal(matches[0].id)">
+      <ul v-if="matches.length">
+        <li v-for="m in matches" :key="m.id"><button @click="reveal(m.id)">{{ m.name }}<small v-if="nameOf(m.fatherId)"> · {{ nameOf(m.fatherId) }}</small></button></li>
+      </ul>
+    </div>
+    <details>
+      <summary>View{{ saved.focusId || saved.limit ? ' •' : '' }}</summary>
+      <div class="tree-opts">
+        <label>Show family of
+          <select v-model="saved.focusId"><option value="">Whole family</option><option v-for="m in parentOptions" :key="m.id" :value="m.id">{{ m.name }}</option></select>
+        </label>
+        <label v-if="saved.focusId">Down to
+          <select v-model.number="saved.depth"><option v-for="[n, label] in DEPTHS" :key="n" :value="n">{{ label }}</option></select>
+        </label>
+        <label class="check"><input v-model.number="saved.limit" type="checkbox" :true-value="3" :false-value="0"> Max 3 children per couple</label>
+        <button v-if="saved.folded.length || saved.showAll.length" class="btn small" @click="saved.folded = []; saved.showAll = []">Reset folds</button>
+      </div>
+    </details>
   </div>
   <NuxtLink to="/" class="icon-btn tree-btn tree-back" aria-label="Back">←</NuxtLink>
   <span class="tree-status" :class="status">{{ syncLabel(status, pending) }}</span>

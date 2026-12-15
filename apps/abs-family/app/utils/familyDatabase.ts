@@ -112,6 +112,8 @@ export interface Filters {
 
 export const emptyFilters = (): Filters => ({ q: '', gender: '', month: '', ageMin: null, ageMax: null, marital: '', generation: '', parent: '', depth: 1, children: '', missingOnly: false, soon: false })
 
+export const DEPTHS = [[1, 'Children only'], [2, 'Children and grandchildren'], [3, 'Up to 3 generations down'], [4, 'Up to 4 generations down'], [0, 'All descendants']] as const
+
 const num = (v: number | '' | null) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
 /** Ids of everyone descended from `id`, down to `depth` generations (0 = no limit). */

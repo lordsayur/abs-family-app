@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { FamilyMember } from '@abs-family/shared'
 const id = useRoute().params.id as string
+// back to wherever the user came from; a direct visit (no history) falls back to the tree
+const router = useRouter()
+const goBack = () => (router.options.history.state.back ? router.back() : navigateTo('/family-tree'))
 const { members, get, update, endMarriage, remove, deleteBlocker } = useFamilyMembers()
 const m = computed(() => get(id))
 
@@ -51,7 +54,7 @@ const askDelete = () => (isDefaultName(m.value!.name) ? doDelete() : (confirming
 </script>
 
 <template>
-  <NuxtLink to="/family-tree" class="back">← Family tree</NuxtLink>
+  <a href="/family-tree" class="back" @click.prevent="goBack">← Back</a>
   <p v-if="!m" class="empty">Member not found</p>
   <template v-else>
     <div class="photo">
@@ -101,6 +104,7 @@ const askDelete = () => (isDefaultName(m.value!.name) ? doDelete() : (confirming
       <NuxtLink v-if="!m.fatherId" :to="`/family-tree/${id}/add/father`" class="btn">+ Add father</NuxtLink>
       <NuxtLink v-if="!m.motherId" :to="`/family-tree/${id}/add/mother`" class="btn">+ Add mother</NuxtLink>
       <NuxtLink v-if="m.gender === 'female'" :to="`/family-tree/${id}/add/child`" class="btn">+ Add children</NuxtLink>
+      <NuxtLink :to="`/family-tree?focus=${id}`" class="btn">Show their family in tree</NuxtLink>
     </div>
     <section class="danger">
       <p v-if="blocker" class="hint">{{ blocker }}</p>
