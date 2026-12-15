@@ -87,6 +87,14 @@ const askDelete = () => (isDefaultName(m.value!.name) ? doDelete() : (confirming
         <dt><label for="bday">Birthday</label></dt>
         <dd><input id="bday" type="date" :value="m.birthDate ?? ''" @change="save($event, 'birthDate')"></dd>
       </div>
+      <div>
+        <dt><label for="deceased">Deceased</label></dt>
+        <dd><input id="deceased" type="checkbox" :checked="m.deceased" @change="update(id, { deceased: ($event.target as HTMLInputElement).checked, deathDate: null })"></dd>
+      </div>
+      <div v-if="m.deceased">
+        <dt><label for="dday">Date of death</label></dt>
+        <dd><input id="dday" type="date" :min="m.birthDate ?? undefined" :value="m.deathDate ?? ''" @change="update(id, { deathDate: ($event.target as HTMLInputElement).value || null })"></dd>
+      </div>
       <div v-for="[label, rel, canEnd] in relations" v-show="rel.length || !label.startsWith('Ex-')" :key="label">
         <dt>{{ label }}</dt>
         <dd>

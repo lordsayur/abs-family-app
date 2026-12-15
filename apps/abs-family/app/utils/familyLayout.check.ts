@@ -5,7 +5,7 @@ g.ROOT_ID = 'r'
 g.canAddSpouse = () => false
 const { layoutTree, memberGenerations } = await import('./familyLayout.ts')
 
-const mk = (id: string, rel: any = {}) => ({ id, name: id, gender: null, birthDate: null, position: null, imageUrl: null, fatherId: null, motherId: null, spouseIds: [], exSpouseIds: [], updatedAt: '', deletedAt: null, ...rel })
+const mk = (id: string, rel: any = {}) => ({ id, name: id, gender: null, birthDate: null, position: null, imageUrl: null, deceased: false, deathDate: null, fatherId: null, motherId: null, spouseIds: [], exSpouseIds: [], updatedAt: '', deletedAt: null, ...rel })
 // r+w have kids a..e (positions 5..1); a has kids a1,a2
 const kids = ['a', 'b', 'c', 'd', 'e'].map((id, i) => mk(id, { fatherId: 'r', motherId: 'w', position: 5 - i }))
 const fam = [mk('r', { spouseIds: ['w'] }), mk('w', { spouseIds: ['r'] }), ...kids, mk('a1', { fatherId: 'a' }), mk('a2', { fatherId: 'a' })]

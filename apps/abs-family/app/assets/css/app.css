@@ -293,3 +293,34 @@ section + section { margin-top: 28px; }
 .rich ul, .rich ol { padding-left: 1.4em; }
 .rich h3 { margin: 1em 0 .4em; }
 .rich blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--border); color: var(--muted); }
+
+/* Family Statistics */
+:root { --male: #38bdf8; --female: #f472b6; }
+.stats-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 640px) { .stats-4 { grid-template-columns: repeat(2, 1fr); } }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.chart { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.chart.wide { grid-column: 1 / -1; }
+.muted { color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.bars, .pyramid, .legend { margin: 0; padding: 0; list-style: none; }
+.bars li { display: grid; grid-template-columns: minmax(48px, 30%) 1fr 36px; gap: 8px; align-items: center; margin: 6px 0; font-size: .85rem; }
+.bl { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars b, .pyramid b { text-align: right; font-variant-numeric: tabular-nums; }
+.track { display: block; height: 14px; background: color-mix(in srgb, var(--border) 60%, transparent); border-radius: 7px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--accent); border-radius: 7px; }
+.track.stack { display: flex; }
+.pyramid li { display: grid; grid-template-columns: 28px 1fr 56px 1fr 28px; gap: 6px; align-items: center; margin: 6px 0; font-size: .85rem; }
+.pyramid .bl { text-align: center; }
+.half { display: flex; height: 14px; }
+.half.l { justify-content: flex-end; }
+.half i { display: block; height: 100%; border-radius: 7px; }
+.donut-row { display: flex; align-items: center; gap: 24px; }
+.donut { display: grid; place-items: center; width: 130px; height: 130px; border-radius: 50%; flex: none; }
+.donut span { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--surface); font-size: 1.5rem; font-weight: 700; }
+.legend li { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.legend i { width: 12px; height: 12px; border-radius: 50%; }
+.growth { width: 100%; height: 110px; }
+.growth-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; }
+.heat { display: grid; grid-template-columns: 32px repeat(31, 1fr); gap: 2px; align-items: center; }
+.heat i { aspect-ratio: 1; border-radius: 3px; }
+.heat .bl { font-size: .75rem; }

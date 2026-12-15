@@ -4,7 +4,11 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', '
 
 export interface Row {
   m: FamilyMember
+  /** current age; null when unknown or deceased (there is no date of death) */
   age: number | null
+  deceased: boolean
+  /** age when they died; needs both dates */
+  ageAtDeath: number | null
   month: number | null
   /** has a current spouse */
   married: boolean
@@ -20,6 +24,14 @@ export interface Row {
 }
 
 const DAY = 86400000
+
+/** Whole years from `from` to `to` (both YYYY-MM-DD); null when either is missing or `to` is before `from`. */
+const ageOn = (from: string | null, to: string | null) => {
+  if (!from || !to || to < from) return null
+  const [y, mo, d] = from.split('-').map(Number) as [number, number, number]
+  const [y2, mo2, d2] = to.split('-').map(Number) as [number, number, number]
+  return y2 - y - (mo2 > mo || (mo2 === mo && d2 >= d) ? 0 : 1)
+}
 
 /** One display row per member (soft-deleted members must already be filtered out). `generations` maps member id → generation number. */
 export function buildRows(members: FamilyMember[], generations: Map<string, number>, today = new Date()): Row[] {
@@ -37,13 +49,13 @@ export function buildRows(members: FamilyMember[], generations: Map<string, numb
       const [y, mo, d] = m.birthDate.split('-').map(Number) as [number, number, number]
       month = mo
       const had = t0.getMonth() + 1 > mo || (t0.getMonth() + 1 === mo && t0.getDate() >= d)
-      age = Math.max(0, t0.getFullYear() - y - (had ? 0 : 1))
+      age = m.deceased ? null : Math.max(0, t0.getFullYear() - y - (had ? 0 : 1))
       let next = new Date(t0.getFullYear(), mo - 1, d)
       if (next < t0) next = new Date(t0.getFullYear() + 1, mo - 1, d)
-      soon = (next.getTime() - t0.getTime()) / DAY <= 30
+      soon = !m.deceased && (next.getTime() - t0.getTime()) / DAY <= 30
     }
     return {
-      m, age, month, soon,
+      m, age, month, soon, deceased: !!m.deceased, ageAtDeath: m.deceased ? ageOn(m.birthDate, m.deathDate) : null,
       married: m.spouseIds.length > 0,
       spouses: names(m.spouseIds),
       exSpouses: names(m.exSpouseIds),
@@ -83,6 +95,9 @@ export const COLUMNS: Col[] = [
   { key: 'birthday', label: 'Birthday', val: (r) => r.m.birthDate, show: (r) => (r.m.birthDate ? fmtDate(r.m.birthDate) : ''), on: true },
   { key: 'age', label: 'Age', val: (r) => r.age, on: true, num: true },
   { key: 'month', label: 'Birth month', val: (r) => (r.month ? MONTHS[r.month - 1]! : ''), sort: (r) => r.month, on: false },
+  { key: 'status', label: 'Status', val: (r) => (r.deceased ? 'Deceased' : 'Alive'), on: true },
+  { key: 'died', label: 'Died', val: (r) => (r.deceased ? r.m.deathDate : null), show: (r) => (r.m.deathDate && r.deceased ? fmtDate(r.m.deathDate) : ''), on: false },
+  { key: 'ageAtDeath', label: 'Age at death', val: (r) => r.ageAtDeath, on: false, num: true },
   { key: 'married', label: 'Married', val: (r) => (r.married ? 'Yes' : 'No'), on: true },
   { key: 'spouses', label: 'Spouse(s)', val: (r) => r.spouses, on: false },
   { key: 'exSpouses', label: 'Ex-spouse(s)', val: (r) => r.exSpouses, on: false },
@@ -106,11 +121,12 @@ export interface Filters {
   /** how many generations below `parent` to include; 0 = all of them */
   depth: number
   children: '' | 'yes' | 'no'
+  status: '' | 'alive' | 'deceased'
   missingOnly: boolean
   soon: boolean
 }
 
-export const emptyFilters = (): Filters => ({ q: '', gender: '', month: '', ageMin: null, ageMax: null, marital: '', generation: '', parent: '', depth: 1, children: '', missingOnly: false, soon: false })
+export const emptyFilters = (): Filters => ({ q: '', gender: '', month: '', ageMin: null, ageMax: null, marital: '', generation: '', parent: '', depth: 1, children: '', status: '', missingOnly: false, soon: false })
 
 export const DEPTHS = [[1, 'Children only'], [2, 'Children and grandchildren'], [3, 'Up to 3 generations down'], [4, 'Up to 4 generations down'], [0, 'All descendants']] as const
 
@@ -144,6 +160,7 @@ export function applyFilters(rows: Row[], f: Filters): Row[] {
     if (f.marital === 'single' && r.married) return false
     if (f.marital === 'former' && !r.m.exSpouseIds.length) return false
     if (f.generation && r.generation !== f.generation) return false
+    if (f.status && (f.status === 'deceased') !== r.deceased) return false
     if (f.children === 'yes' && !r.children) return false
     if (f.children === 'no' && r.children) return false
     if (f.missingOnly && !r.missing.length) return false
@@ -154,7 +171,7 @@ export function applyFilters(rows: Row[], f: Filters): Row[] {
 
 /** How many filters are switched on. */
 export const activeFilters = (f: Filters) =>
-  [f.q.trim(), f.gender, f.month, num(f.ageMin) !== null || num(f.ageMax) !== null, f.marital, f.generation, f.parent, f.children, f.missingOnly, f.soon].filter(Boolean).length
+  [f.q.trim(), f.gender, f.month, num(f.ageMin) !== null || num(f.ageMax) !== null, f.marital, f.generation, f.parent, f.children, f.status, f.missingOnly, f.soon].filter(Boolean).length
 
 /** Sorts by a column; empty values always go last. */
 export function sortRows(rows: Row[], col: Col, dir: 1 | -1): Row[] {

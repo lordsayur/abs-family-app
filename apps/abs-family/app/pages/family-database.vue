@@ -53,6 +53,9 @@ const exportCsv = () => {
     <summary>Filters <span v-if="active" class="badge">{{ active }}</span></summary>
     <div class="filters">
       <label>Name<input v-model="filters.q" type="search" placeholder="Search by name" autocomplete="off"></label>
+      <label>Status
+        <select v-model="filters.status"><option value="">Anyone</option><option value="alive">Alive</option><option value="deceased">Deceased</option></select>
+      </label>
       <label>Gender
         <select v-model="filters.gender">
           <option value="">Anyone</option><option value="male">Male</option><option value="female">Female</option><option value="none">Not set</option>

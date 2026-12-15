@@ -9,7 +9,7 @@ export const birthdays = (members: FamilyMember[], within = 30, today = new Date
   const t = midnight(today)
   const out: Birthday[] = []
   for (const member of members) {
-    if (!member.birthDate) continue
+    if (!member.birthDate || member.deceased) continue
     const [y, mo, d] = member.birthDate.split('-').map(Number) as [number, number, number]
     for (const year of [t.getFullYear(), t.getFullYear() + 1]) {
       const leap = new Date(year, 1, 29).getMonth() === 1

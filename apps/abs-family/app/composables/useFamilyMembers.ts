@@ -8,7 +8,7 @@ export type Draft = Pick<FamilyMember, 'name' | 'gender' | 'birthDate' | 'positi
 const SEED_AT = '2026-01-01T00:00:00.000Z'
 const now = () => new Date().toISOString()
 const m = (id: string, name: string, gender: FamilyMember['gender'], rel: Partial<FamilyMember> = {}): FamilyMember =>
-  ({ id, name, gender, birthDate: null, position: null, imageUrl: null, fatherId: null, motherId: null, spouseIds: [], exSpouseIds: [], updatedAt: SEED_AT, deletedAt: null, ...rel })
+  ({ id, name, gender, birthDate: null, position: null, imageUrl: null, deceased: false, deathDate: null, fatherId: null, motherId: null, spouseIds: [], exSpouseIds: [], updatedAt: SEED_AT, deletedAt: null, ...rel })
 
 const SEED: FamilyMember[] = [
   m(ROOT_ID, 'Haji Mohammad Salleh', 'male', { spouseIds: [BADRIAH_ID] }),
@@ -82,7 +82,7 @@ export const useFamilyMembers = () => {
     syncNow: () => syncNow(),
     get,
     deleteBlocker,
-    async update(id: string, patch: Partial<Draft> & { imageUrl?: string | null }) {
+    async update(id: string, patch: Partial<Draft> & { imageUrl?: string | null; deceased?: boolean; deathDate?: string | null }) {
       const x = need(id)
       if (patch.gender !== undefined && patch.gender !== x.gender && isGenderLocked(x, members.value)) throw new Error('Gender is locked')
       Object.assign(x, patch)

@@ -1,4 +1,4 @@
-export type MiniAppId = 'family-tree' | 'family-database' | 'events'
+export type MiniAppId = 'family-tree' | 'family-database' | 'events' | 'family-statistics'
 
 export interface MiniApp {
   id: MiniAppId
@@ -9,6 +9,7 @@ export const MINI_APPS: readonly MiniApp[] = [
   { id: 'family-tree', name: 'Family Tree' },
   { id: 'family-database', name: 'Family Database' },
   { id: 'events', name: 'Events' },
+  { id: 'family-statistics', name: 'Family Statistics' },
 ]
 
 export type Gender = 'male' | 'female'
@@ -24,6 +25,10 @@ export interface FamilyMember {
   position: number | null
   /** Public address of the member's photo; null shows a default picture. */
   imageUrl: string | null
+  /** Passed away. Living members only count towards ages and birthdays. */
+  deceased: boolean
+  /** ISO date (YYYY-MM-DD); only set when deceased */
+  deathDate: string | null
   fatherId: string | null
   motherId: string | null
   /** Current marriages, symmetric. Men: up to 4 wives. Women: at most 1 husband. */
