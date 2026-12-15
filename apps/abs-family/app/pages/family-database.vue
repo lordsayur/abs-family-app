@@ -14,6 +14,10 @@ const clearFilters = () => Object.assign(filters, emptyFilters())
 const active = computed(() => activeFilters(filters))
 const generationOptions = computed(() => [...new Set(rows.value.map((r) => r.generation).filter((g): g is number => g !== null))].sort((a, b) => a - b))
 
+// anyone who has children can be picked as the father/mother
+const parentOptions = computed(() => rows.value.filter((r) => r.children).map((r) => r.m).sort((a, b) => a.name.localeCompare(b.name)))
+const DEPTHS = [[1, 'Children only'], [2, 'Children and grandchildren'], [3, 'Up to 3 generations down'], [4, 'Up to 4 generations down'], [0, 'All descendants']] as const
+
 // chosen columns are remembered on this device
 const COLS_KEY = 'abs-family:db-columns:v1'
 const visible = ref<string[]>(COLUMNS.filter((c) => c.on).map((c) => c.key))
@@ -74,6 +78,15 @@ const exportCsv = () => {
           <option value="">Any</option>
           <option v-for="g in generationOptions" :key="g" :value="g">Generation {{ g }}</option>
         </select>
+      </label>
+      <label>Father or mother
+        <select v-model="filters.parent">
+          <option value="">Anyone</option>
+          <option v-for="p in parentOptions" :key="p.id" :value="p.id">{{ p.name }}</option>
+        </select>
+      </label>
+      <label v-if="filters.parent">How far down?
+        <select v-model.number="filters.depth"><option v-for="[n, label] in DEPTHS" :key="n" :value="n">{{ label }}</option></select>
       </label>
       <label>Has children?
         <select v-model="filters.children"><option value="">Either</option><option value="yes">Yes</option><option value="no">No</option></select>

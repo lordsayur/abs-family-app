@@ -101,20 +101,39 @@ export interface Filters {
   ageMax: number | '' | null
   marital: '' | 'married' | 'single' | 'former'
   generation: '' | number
+  /** id of a father or mother: show their descendants */
+  parent: string
+  /** how many generations below `parent` to include; 0 = all of them */
+  depth: number
   children: '' | 'yes' | 'no'
   missingOnly: boolean
   soon: boolean
 }
 
-export const emptyFilters = (): Filters => ({ q: '', gender: '', month: '', ageMin: null, ageMax: null, marital: '', generation: '', children: '', missingOnly: false, soon: false })
+export const emptyFilters = (): Filters => ({ q: '', gender: '', month: '', ageMin: null, ageMax: null, marital: '', generation: '', parent: '', depth: 1, children: '', missingOnly: false, soon: false })
 
 const num = (v: number | '' | null) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
+/** Ids of everyone descended from `id`, down to `depth` generations (0 = no limit). */
+export function descendants(rows: Row[], id: string, depth: number): Set<string> {
+  const kids = new Map<string, string[]>()
+  for (const { m } of rows) for (const p of [m.fatherId, m.motherId]) if (p) kids.set(p, [...(kids.get(p) ?? []), m.id])
+  const found = new Set<string>()
+  let level = [id]
+  for (let n = 1; level.length && (!depth || n <= depth); n++) {
+    level = level.flatMap((p) => kids.get(p) ?? []).filter((c) => !found.has(c) && c !== id) // the guard also stops a bad loop in the data
+    level.forEach((c) => found.add(c))
+  }
+  return found
+}
+
 export function applyFilters(rows: Row[], f: Filters): Row[] {
+  const line = f.parent ? descendants(rows, f.parent, f.depth) : null
   const q = f.q.trim().toLowerCase()
   const lo = num(f.ageMin)
   const hi = num(f.ageMax)
   return rows.filter((r) => {
+    if (line && !line.has(r.m.id)) return false
     if (q && !r.m.name.toLowerCase().includes(q)) return false
     if (f.gender && (f.gender === 'none' ? r.m.gender : r.m.gender !== f.gender)) return false
     if (f.month && (f.month === 'none' ? r.month : r.month !== f.month)) return false
@@ -133,7 +152,7 @@ export function applyFilters(rows: Row[], f: Filters): Row[] {
 
 /** How many filters are switched on. */
 export const activeFilters = (f: Filters) =>
-  [f.q.trim(), f.gender, f.month, num(f.ageMin) !== null || num(f.ageMax) !== null, f.marital, f.generation, f.children, f.missingOnly, f.soon].filter(Boolean).length
+  [f.q.trim(), f.gender, f.month, num(f.ageMin) !== null || num(f.ageMax) !== null, f.marital, f.generation, f.parent, f.children, f.missingOnly, f.soon].filter(Boolean).length
 
 /** Sorts by a column; empty values always go last. */
 export function sortRows(rows: Row[], col: Col, dir: 1 | -1): Row[] {
