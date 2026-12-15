@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import type { FamilyMember } from '@abs-family/shared'
+const id = useRoute().params.id as string
+const { members, get, update, endMarriage, remove, deleteBlocker } = useFamilyMembers()
+const m = computed(() => get(id))
+
+// every change saves immediately; an empty name is rejected
+const save = (e: Event, field: 'name' | 'gender' | 'birthDate') => {
+  const v = (e.target as HTMLInputElement).value.trim()
+  if (field === 'name' && !v) { (e.target as HTMLInputElement).value = m.value!.name; return }
+  update(id, { [field]: v || null })
+}
+const some = (xs: (FamilyMember | undefined)[]) => xs.filter((x): x is FamilyMember => !!x)
+const spouseWord = computed(() => (m.value?.gender === 'male' ? 'wives' : m.value?.gender === 'female' ? 'husband' : 'spouses'))
+const relations = computed(() => [
+  ['Father', some([get(m.value?.fatherId)]), false],
+  ['Mother', some([get(m.value?.motherId)]), false],
+  [spouseWord.value === 'wives' ? 'Wives' : spouseWord.value === 'husband' ? 'Husband' : 'Spouses', some(m.value?.spouseIds.map((s) => get(s)) ?? []), true],
+  [`Ex-${spouseWord.value}`, some(m.value?.exSpouseIds.map((s) => get(s)) ?? []), false],
+] as const)
+const end = (s: FamilyMember) => confirm(`Mark the marriage to ${s.name} as ended?`) && endMarriage(id, s.id)
+
+const blocker = computed(() => deleteBlocker(id))
+const confirming = ref(false)
+const typed = ref('')
+const doDelete = async () => {
+  await remove(id)
+  await navigateTo('/family-tree', { replace: true })
+}
+// retyping the name is only required once it is a real name
+const askDelete = () => (isDefaultName(m.value!.name) ? doDelete() : (confirming.value = true))
+</script>
+
+<template>
+  <NuxtLink to="/family-tree" class="back">← Family tree</NuxtLink>
+  <p v-if="!m" class="empty">Member not found</p>
+  <template v-else>
+    <input class="title-input" :value="m.name" maxlength="60" aria-label="Name" @change="save($event, 'name')">
+    <dl class="details">
+      <div>
+        <dt><label for="gender">Gender</label></dt>
+        <dd>
+          <select id="gender" :value="m.gender" :disabled="isGenderLocked(m, members)" @change="save($event, 'gender')">
+            <option value="">Not set</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </dd>
+      </div>
+      <div>
+        <dt><label for="bday">Birthday</label></dt>
+        <dd><input id="bday" type="date" :value="m.birthDate ?? ''" @change="save($event, 'birthDate')"></dd>
+      </div>
+      <div v-for="[label, rel, canEnd] in relations" v-show="rel.length || !label.startsWith('Ex-')" :key="label">
+        <dt>{{ label }}</dt>
+        <dd>
+          <span v-for="r in rel" :key="r.id" class="rel">
+            <NuxtLink :to="`/family-tree/${r.id}`">{{ r.name }}</NuxtLink>
+            <button v-if="canEnd" class="link" @click="end(r)">End</button>
+          </span>
+          <template v-if="!rel.length">—</template>
+        </dd>
+      </div>
+    </dl>
+    <div class="actions">
+      <NuxtLink v-if="canAddSpouse(m)" :to="`/family-tree/${id}/add/spouse`" class="btn">+ Add spouse</NuxtLink>
+      <p v-else-if="!m.gender" class="hint">Set a gender to add a spouse.</p>
+      <NuxtLink v-if="!m.fatherId" :to="`/family-tree/${id}/add/father`" class="btn">+ Add father</NuxtLink>
+      <NuxtLink v-if="!m.motherId" :to="`/family-tree/${id}/add/mother`" class="btn">+ Add mother</NuxtLink>
+      <NuxtLink v-if="m.gender === 'female'" :to="`/family-tree/${id}/add/child`" class="btn">+ Add children</NuxtLink>
+    </div>
+    <section class="danger">
+      <p v-if="blocker" class="hint">{{ blocker }}</p>
+      <button v-else-if="!confirming" class="btn del" @click="askDelete">Delete member</button>
+      <form v-else @submit.prevent="doDelete">
+        <label>Type <b>{{ m.name }}</b> to confirm<input v-model="typed" autocomplete="off" autofocus></label>
+        <button class="btn del" :disabled="typed.trim() !== m.name">Delete permanently</button>
+        <button type="button" class="link" @click="confirming = false; typed = ''">Cancel</button>
+      </form>
+    </section>
+  </template>
+</template>

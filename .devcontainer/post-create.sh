@@ -5,6 +5,10 @@ set -euo pipefail
 # Named volume is root-owned on first create.
 sudo chown -R node:node /home/node/.cloudflared
 
+# Nested Docker (local Supabase) needs the nft iptables backend; the legacy one fails on hosts without iptable_nat.
+sudo update-alternatives --set iptables /usr/sbin/iptables-nft
+sudo update-alternatives --set ip6tables /usr/sbin/ip6tables-nft
+
 # cloudflared: public URL for the dev server (no host port forwarding).
 ARCH=$(dpkg --print-architecture)
 curl -fsSL -o /tmp/cloudflared "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${ARCH}"
