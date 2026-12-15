@@ -39,6 +39,27 @@ export function startFamilySync(all: Ref<FamilyMember[]>, status: Ref<SyncStatus
   const recount = () => { pending.value = all.value.filter((l) => pushed[l.id] !== l.updatedAt).length }
   recount()
 
+  // One request for speed. If the server refuses it, retry row by row (parents first, in passes) so a single bad row
+  // can't block everyone else; returns the ids that still failed.
+  const upload = async (rows: ReturnType<typeof toRow>[]) => {
+    const { error } = await sb.from('family_members').upsert(rows)
+    if (!error) return []
+    console.warn('family bulk upload failed, retrying row by row', error)
+    let left = rows
+    while (left.length) {
+      const next: typeof rows = []
+      for (const r of left) {
+        const { error: e } = await sb.from('family_members').upsert(r)
+        if (e) { next.push(r); console.warn('family row upload failed', r.id, e) }
+      }
+      if (next.length === left.length) break // no progress this pass
+      left = next
+    }
+    return left.map((r) => r.id)
+  }
+  let fails = 0
+  let retry: ReturnType<typeof setTimeout>
+
   const sync = (): Promise<void> => {
     if (running) { again = true; return current }
     return (current = run())
@@ -47,9 +68,19 @@ export function startFamilySync(all: Ref<FamilyMember[]>, status: Ref<SyncStatus
     running = true
     try {
       status.value = 'syncing'
-      const { data, error } = await sb.from('family_members').select('*')
+      // cheap pull: just id + time for everyone, then full rows only for what is newer or unknown here
+      const { data: heads, error } = await sb.from('family_members').select('id, updated_at')
       if (error) throw error
-      const remote = new Map((data ?? []).map((r) => [r.id as string, fromRow(r)]))
+      const localAt = new Map(all.value.map((l) => [l.id, ts(l.updatedAt)]))
+      const want = (heads ?? []).filter((h) => !(localAt.get(h.id) !== undefined && localAt.get(h.id)! >= ts(h.updated_at))).map((h) => h.id as string)
+      const rows: Record<string, any>[] = []
+      for (let i = 0; i < want.length; i += 100) { // chunked so the request URL stays short
+        const { data, error: e } = await sb.from('family_members').select('*').in('id', want.slice(i, i + 100))
+        if (e) throw e
+        rows.push(...(data ?? []))
+      }
+      const remote = new Map((heads ?? []).map((h) => [h.id as string, { id: h.id, updatedAt: h.updated_at } as FamilyMember]))
+      for (const r of rows) remote.set(r.id, fromRow(r))
 
       const have = new Set(all.value.map((x) => x.id))
       const merged = all.value.map((l) => { const r = remote.get(l.id); return r && ts(r.updatedAt) > ts(l.updatedAt) ? r : l })
@@ -63,17 +94,22 @@ export function startFamilySync(all: Ref<FamilyMember[]>, status: Ref<SyncStatus
       const push = all.value.filter((l) => { const r = remote.get(l.id); return !r || ts(l.updatedAt) > ts(r.updatedAt) })
       if (push.length) {
         const sent = push.map((l) => [l.id, l.updatedAt] as const) // edits made during the upload stay pending
-        const { error: e } = await sb.from('family_members').upsert(push.map(toRow))
-        if (e) throw e
-        for (const [id, at] of sent) pushed[id] = at
+        const failed = await upload(push.map(toRow))
+        const bad = new Set(failed)
+        for (const [id, at] of sent) if (!bad.has(id)) pushed[id] = at
+        if (failed.length) throw new Error(`${failed.length} member(s) could not be uploaded`)
       }
-      localStorage.setItem(PUSHED_KEY, JSON.stringify(pushed))
+      fails = 0
       recount()
       status.value = pending.value ? 'pending' : 'synced'
     } catch (e) {
       console.warn('family sync failed', e)
       status.value = navigator.onLine ? 'error' : 'offline'
+      clearTimeout(retry)
+      if (navigator.onLine) retry = setTimeout(sync, Math.min(30000, 2000 * 2 ** fails++)) // keep trying, don't wait for the next edit
     } finally {
+      localStorage.setItem(PUSHED_KEY, JSON.stringify(pushed))
+      recount()
       running = false
       if (again) { again = false; sync() }
     }
@@ -88,7 +124,21 @@ export function startFamilySync(all: Ref<FamilyMember[]>, status: Ref<SyncStatus
     timer = setTimeout(sync, 400)
   }, { deep: true })
   window.addEventListener('online', sync)
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sync())
+  // Phones freeze the page when you switch apps, which can stall an upload. On the way out, send what is waiting with
+  // keepalive (the browser finishes it anyway); the next sync then sees the server is up to date.
+  // shortcut: last write wins without comparing to the server, and capped at ~64KB; upgrade if two people edit at once.
+  const flush = () => {
+    const rows = all.value.filter((l) => pushed[l.id] !== l.updatedAt).map(toRow)
+    const body = JSON.stringify(rows)
+    if (!rows.length || body.length > 60000) return
+    const { supabaseUrl, supabaseKey } = useRuntimeConfig().public
+    fetch(`${supabaseUrl.startsWith('/') ? location.origin : ''}${supabaseUrl}/rest/v1/family_members?on_conflict=id`, {
+      method: 'POST', keepalive: true, body,
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+    }).catch(() => {})
+  }
+  document.addEventListener('visibilitychange', () => (document.visibilityState === 'visible' ? sync() : flush()))
+  window.addEventListener('pagehide', flush)
   sync()
   return sync
 }
