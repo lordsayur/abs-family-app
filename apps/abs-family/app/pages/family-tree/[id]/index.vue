@@ -5,9 +5,16 @@ const { members, get, update, endMarriage, remove, deleteBlocker } = useFamilyMe
 const m = computed(() => get(id))
 
 // every change saves immediately; an empty name is rejected
-const save = (e: Event, field: 'name' | 'gender' | 'birthDate') => {
-  const v = (e.target as HTMLInputElement).value.trim()
-  if (field === 'name' && !v) { (e.target as HTMLInputElement).value = m.value!.name; return }
+const save = (e: Event, field: 'name' | 'gender' | 'birthDate' | 'position') => {
+  const el = e.target as HTMLInputElement
+  const v = el.value.trim()
+  if (field === 'name' && !v) { el.value = m.value!.name; return }
+  if (field === 'position') {
+    const n = Number(v)
+    if (v && !(Number.isInteger(n) && n > 0)) { el.value = String(m.value!.position ?? ''); return } // whole numbers from 1
+    update(id, { position: v ? n : null })
+    return
+  }
   update(id, { [field]: v || null })
 }
 const some = (xs: (FamilyMember | undefined)[]) => xs.filter((x): x is FamilyMember => !!x)
@@ -46,6 +53,10 @@ const askDelete = () => (isDefaultName(m.value!.name) ? doDelete() : (confirming
             <option value="female">Female</option>
           </select>
         </dd>
+      </div>
+      <div>
+        <dt><label for="position">Position</label></dt>
+        <dd><input id="position" type="number" inputmode="numeric" min="1" step="1" :value="m.position ?? ''" @change="save($event, 'position')"></dd>
       </div>
       <div>
         <dt><label for="bday">Birthday</label></dt>

@@ -4,11 +4,11 @@ import type { FamilyMember } from '@abs-family/shared'
 export type SyncStatus = 'local' | 'signedout' | 'syncing' | 'synced' | 'offline' | 'error'
 
 const toRow = (m: FamilyMember) => ({
-  id: m.id, name: m.name, gender: m.gender, birth_date: m.birthDate, father_id: m.fatherId, mother_id: m.motherId,
+  id: m.id, name: m.name, gender: m.gender, birth_date: m.birthDate, position: m.position, father_id: m.fatherId, mother_id: m.motherId,
   spouse_ids: m.spouseIds, ex_spouse_ids: m.exSpouseIds, updated_at: m.updatedAt, deleted_at: m.deletedAt,
 })
 const fromRow = (r: Record<string, any>): FamilyMember => ({
-  id: r.id, name: r.name, gender: r.gender, birthDate: r.birth_date, fatherId: r.father_id, motherId: r.mother_id,
+  id: r.id, name: r.name, gender: r.gender, birthDate: r.birth_date, position: r.position ?? null, fatherId: r.father_id, motherId: r.mother_id,
   spouseIds: r.spouse_ids, exSpouseIds: r.ex_spouse_ids, updatedAt: r.updated_at, deletedAt: r.deleted_at,
 })
 const ts = (s: string) => Date.parse(s)
@@ -18,7 +18,7 @@ const ts = (s: string) => Date.parse(s)
  * device clock skew), keeps the newer copy of each, then pushes rows the server lacks or has older. Local data is never blocked on it.
  */
 export function startFamilySync(all: Ref<FamilyMember[]>, status: Ref<SyncStatus>) {
-  if (!hasSupabase()) { status.value = 'local'; return }
+  if (!hasSupabase()) { status.value = 'local'; return async () => {} }
   const sb = useSupabase()
   let running = false
   let again = false
@@ -57,4 +57,5 @@ export function startFamilySync(all: Ref<FamilyMember[]>, status: Ref<SyncStatus
   window.addEventListener('online', sync)
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sync())
   sync()
+  return sync
 }

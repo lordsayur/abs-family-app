@@ -25,6 +25,7 @@ interface Unit { owner: FamilyMember; ms: FamilyMember[]; ownerIdx: number; kids
 
 // x of the gap between cards g and g+1, relative to the row's left edge
 const gapX = (g: number) => (g + 1) * NODE_W + g * COUPLE_GAP + COUPLE_GAP / 2
+const pos = (k: Kid) => k.unit.owner.position ?? Number.MAX_SAFE_INTEGER
 const kidsWidth = (kids: Kid[]) => kids.reduce((s, k) => s + k.unit.w, 0) + Math.max(0, kids.length - 1) * SIB_GAP
 
 /**
@@ -37,7 +38,7 @@ export function layoutTree(members: FamilyMember[], rootId: string) {
   const root = byId.get(rootId)
   const placed: Placed[] = []
   const edges: { d: string; ex?: boolean }[] = []
-  if (!root) return { placed, edges, center: { x: 0, y: NODE_H / 2 } }
+  if (!root) return { placed, edges, gens: [], minX: 0, center: { x: 0, y: NODE_H / 2 } }
 
   const seen = new Set<string>()
   const build = (m: FamilyMember): Unit => {
@@ -55,7 +56,7 @@ export function layoutTree(members: FamilyMember[], rootId: string) {
           ? { unit: build(c), ax: ownerIdx * (NODE_W + COUPLE_GAP) + NODE_W / 2, atBottom: true }
           : { unit: build(c), ax: gapX(si > ownerIdx ? si - 1 : si), atBottom: false }
       })
-      .sort((a, b) => a.ax - b.ax)
+      .sort((a, b) => pos(a) - pos(b) || a.ax - b.ax) // by position, unnumbered last
     const unitW = ms.length * NODE_W + (ms.length - 1) * COUPLE_GAP
     return { owner: m, ms, ownerIdx, kids, unitW, w: Math.max(unitW, kidsWidth(kids)) }
   }
@@ -154,5 +155,8 @@ export function layoutTree(members: FamilyMember[], rootId: string) {
     })
   const rootPlaced = placed.filter((p) => p.member.id === rootId || p.member.id === (root.spouseIds[0] ?? root.exSpouseIds[0]))
   const cx = rootPlaced.reduce((s, p) => s + p.x + NODE_W / 2, 0) / rootPlaced.length
-  return { placed, edges, center: { x: cx, y: rootPlaced[0]!.y + NODE_H / 2 } }
+  // generation rows: the root couple is generation 1, their parents 0, children 2, and so on
+  const rootY = rootPlaced[0]!.y
+  const gens = [...new Set(placed.map((p) => p.y))].sort((a, b) => a - b).map((y) => ({ y, n: Math.round((y - rootY) / (NODE_H + LEVEL_GAP)) + 1 }))
+  return { placed, edges, gens, minX: Math.min(...placed.map((p) => p.x)), center: { x: cx, y: rootY + NODE_H / 2 } }
 }

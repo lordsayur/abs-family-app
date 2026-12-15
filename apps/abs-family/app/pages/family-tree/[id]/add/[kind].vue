@@ -11,6 +11,7 @@ const blank = (): Draft => ({
   name: `New ${kind}`,
   gender: fixed ?? null,
   birthDate: null,
+  position: null,
 })
 const rows = ref<Draft[]>([blank()])
 const spouses = [...(m?.spouseIds ?? []), ...(m?.exSpouseIds ?? [])].map((s) => get(s)!)
@@ -21,7 +22,7 @@ const allowed = computed(() => m && kind in LABEL && !(kind === 'spouse' && !can
 
 const save = async () => {
   saving.value = true
-  const ds = rows.value.map((r) => ({ ...r, birthDate: r.birthDate || null }))
+  const ds = rows.value.map((r) => ({ ...r, birthDate: r.birthDate || null, position: Number(r.position) > 0 ? Math.trunc(Number(r.position)) : null }))
   if (kind === 'child') await addChildren(id, ds, otherParent.value)
   else if (kind === 'spouse') await addSpouse(id, ds[0]!)
   else await addParent(id, kind as 'father' | 'mother', ds[0]!)
@@ -49,6 +50,7 @@ const save = async () => {
           <option value="female">Female</option>
         </select>
       </label>
+      <label>Position<input v-model.number="r.position" type="number" inputmode="numeric" min="1" step="1"></label>
       <label>Birthday<input v-model="r.birthDate" type="date"></label>
       <button v-if="rows.length > 1" type="button" class="link" @click="rows.splice(i, 1)">Remove</button>
     </fieldset>

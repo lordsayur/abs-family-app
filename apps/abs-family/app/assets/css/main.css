@@ -103,6 +103,8 @@ section + section { margin-top: 28px; }
 .tree-btn { position: fixed; z-index: 11; top: calc(env(safe-area-inset-top) + 16px); text-decoration: none; }
 .tree-back { left: calc(env(safe-area-inset-left) + 16px); }
 .tree-center { right: calc(env(safe-area-inset-right) + 16px); }
+.tree-sync { right: calc(env(safe-area-inset-right) + 68px); }
+.tree-sync:disabled { opacity: .5; }
 
 /* tree node editing + shortcuts */
 .node { cursor: pointer; }
@@ -162,3 +164,5 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .tree-status.error { color: #ef4444; }
 .signout { display: block; margin: 32px auto 0; }
 .err { color: #ef4444; }
+
+.gen { position: absolute; width: 56px; display: grid; place-items: center; font-size: .7rem; font-weight: 600; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }

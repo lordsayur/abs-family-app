@@ -13,5 +13,5 @@ export const isGenderLocked = (m: FamilyMember, all: FamilyMember[]) =>
 /** Names the add buttons pre-fill; a member still carrying one has not been filled in. */
 export const isDefaultName = (name: string) => /^New (child|spouse|father|mother)$/.test(name.trim())
 
-// for now: only flag members where nothing has been filled in yet (default name, no gender, no birthday)
-export const isIncomplete = (m: FamilyMember) => isDefaultName(m.name) && !m.gender && !m.birthDate
+// flag a member when any of name (still a default), gender, birthday or position is missing
+export const isIncomplete = (m: FamilyMember) => isDefaultName(m.name) || !m.gender || !m.birthDate || m.position == null

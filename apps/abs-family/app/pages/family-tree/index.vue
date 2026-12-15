@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { members, status, get, update, addSpouse, addChildren } = useFamilyMembers()
+const { members, status, syncNow, get, update, addSpouse, addChildren } = useFamilyMembers()
 const STATUS_LABEL: Record<string, string> = { local: 'Local only', signedout: 'Not signed in', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline', error: 'Sync error' }
 const layout = computed(() => layoutTree(members.value, ROOT_ID))
 const editingId = ref<string>()
@@ -50,11 +50,11 @@ const onTap = async (t: HTMLElement) => {
   if (!id) return
   const add = t.closest<HTMLElement>('[data-add]')?.dataset.add
   if (add === 'child') {
-    const [c] = await addChildren(id, [{ name: 'New child', gender: null, birthDate: null }])
+    const [c] = await addChildren(id, [{ name: 'New child', gender: null, birthDate: null, position: null }])
     startEdit(c!.id, c!.name)
   } else if (add === 'spouse') {
     const owner = t.closest<HTMLElement>('[data-id]')!.dataset.owner!
-    const s = await addSpouse(owner, { name: 'New spouse', gender: null, birthDate: null }) // gender is forced to the opposite
+    const s = await addSpouse(owner, { name: 'New spouse', gender: null, birthDate: null, position: null }) // gender is forced to the opposite
     startEdit(s.id, s.name)
   } else if (editingId.value !== id) {
     navigateTo(`/family-tree/${id}`)
@@ -105,6 +105,7 @@ const wheel = (e: WheelEvent) => {
     @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel.prevent="wheel"
   >
     <div class="tree-world" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }">
+      <div v-for="g in layout.gens" :key="g.y" class="gen" :style="{ left: `${layout.minX - 72}px`, top: `${g.y}px`, height: `${NODE_H}px` }">Gen {{ g.n }}</div>
       <svg class="tree-edges"><path v-for="(e, i) in layout.edges" :key="i" :d="e.d" :class="{ ex: e.ex }" /></svg>
       <div
         v-for="p in layout.placed" :key="p.member.id" class="node" :data-id="p.member.id" :data-owner="p.ownerId"
@@ -121,5 +122,6 @@ const wheel = (e: WheelEvent) => {
   </div>
   <NuxtLink to="/" class="icon-btn tree-btn tree-back" aria-label="Back">←</NuxtLink>
   <span class="tree-status" :class="status">{{ STATUS_LABEL[status] }}</span>
+  <button class="icon-btn tree-btn tree-sync" aria-label="Sync now" :disabled="status === 'syncing'" @click="syncNow()">⟳</button>
   <button class="icon-btn tree-btn tree-center" aria-label="Centre on root" @click="recenter">◎</button>
 </template>

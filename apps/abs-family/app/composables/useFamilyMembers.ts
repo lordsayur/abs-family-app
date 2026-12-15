@@ -3,12 +3,12 @@ import type { FamilyMember } from '@abs-family/shared'
 export const ROOT_ID = '3f6c1a52-8d0e-4b7a-9c11-5a2e7d4b6f01'
 const BADRIAH_ID = '7b9e2d84-1c35-4f6a-8e02-6d3a9c5e1b02' // keep both in sync with the protect_root trigger in supabase/migrations
 
-export type Draft = Pick<FamilyMember, 'name' | 'gender' | 'birthDate'>
+export type Draft = Pick<FamilyMember, 'name' | 'gender' | 'birthDate' | 'position'>
 
 const SEED_AT = '2026-01-01T00:00:00.000Z'
 const now = () => new Date().toISOString()
 const m = (id: string, name: string, gender: FamilyMember['gender'], rel: Partial<FamilyMember> = {}): FamilyMember =>
-  ({ id, name, gender, birthDate: null, fatherId: null, motherId: null, spouseIds: [], exSpouseIds: [], updatedAt: SEED_AT, deletedAt: null, ...rel })
+  ({ id, name, gender, birthDate: null, position: null, fatherId: null, motherId: null, spouseIds: [], exSpouseIds: [], updatedAt: SEED_AT, deletedAt: null, ...rel })
 
 const SEED: FamilyMember[] = [
   m(ROOT_ID, 'Haji Mohammad Salleh', 'male', { spouseIds: [BADRIAH_ID] }),
@@ -18,6 +18,7 @@ const SEED: FamilyMember[] = [
 export const FAMILY_STORAGE_KEY = 'abs-family:members:v2'
 const LEGACY_KEY = 'abs-family:members:v1' // before sync: string ids for the root couple, no timestamps
 let hydrated = false
+let syncNow: () => Promise<void> = async () => {}
 
 const load = (): FamilyMember[] | undefined => {
   try {
@@ -44,14 +45,14 @@ export const useFamilyMembers = () => {
     const saved = load()
     if (saved?.length) all.value = saved
     watch(all, (v) => localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(v)), { deep: true })
-    startFamilySync(all, status)
+    syncNow = startFamilySync(all, status)
   }
   const members = computed(() => all.value.filter((x) => !x.deletedAt))
   const get = (id?: string | null) => (id ? members.value.find((x) => x.id === id) : undefined)
   const need = (id: string) => get(id) ?? (() => { throw new Error(`Member ${id} not found`) })()
   const touch = (...rows: FamilyMember[]) => rows.forEach((r) => { r.updatedAt = now() })
   const create = (d: Draft, rel: Partial<FamilyMember>): FamilyMember => {
-    all.value.push(m(crypto.randomUUID(), d.name.trim(), d.gender, { birthDate: d.birthDate, updatedAt: now(), ...rel }))
+    all.value.push(m(crypto.randomUUID(), d.name.trim(), d.gender, { birthDate: d.birthDate, position: d.position, updatedAt: now(), ...rel }))
     return all.value.at(-1)!
   }
   const link = (a: FamilyMember, b: FamilyMember, key: 'spouseIds' | 'exSpouseIds' = 'spouseIds') => {
@@ -76,6 +77,7 @@ export const useFamilyMembers = () => {
   return {
     members,
     status,
+    syncNow: () => syncNow(),
     get,
     deleteBlocker,
     async update(id: string, patch: Partial<Draft>) {
