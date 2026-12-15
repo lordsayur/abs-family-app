@@ -1,11 +1,11 @@
 import type { FamilyEvent } from '@abs-family/shared'
 
 const CACHE = 'abs-family:events:v1'
-type Draft = Pick<FamilyEvent, 'name' | 'date' | 'place' | 'link' | 'startTime' | 'endTime' | 'details'>
-type Row = { id: string; name: string; date: string; place: string | null; link: string | null; start_time: string | null; end_time: string | null; details: string | null }
+type Draft = Pick<FamilyEvent, 'name' | 'date' | 'place' | 'link' | 'mapLink' | 'startTime' | 'endTime' | 'details'>
+type Row = { id: string; name: string; date: string; place: string | null; link: string | null; map_link: string | null; start_time: string | null; end_time: string | null; details: string | null }
 const hm = (t: string | null) => t?.slice(0, 5) ?? null // the database sends HH:MM:SS
-const fromRow = (r: Row): FamilyEvent => ({ id: r.id, name: r.name, date: r.date, place: r.place, link: r.link, startTime: hm(r.start_time), endTime: hm(r.end_time), details: r.details })
-const toRow = ({ startTime, endTime, ...d }: Partial<Draft>) => ({ ...d, ...(startTime !== undefined && { start_time: startTime }), ...(endTime !== undefined && { end_time: endTime }) })
+const fromRow = (r: Row): FamilyEvent => ({ id: r.id, name: r.name, date: r.date, place: r.place, link: r.link, mapLink: r.map_link, startTime: hm(r.start_time), endTime: hm(r.end_time), details: r.details })
+const toRow = ({ startTime, endTime, mapLink, ...d }: Partial<Draft>) => ({ ...d, ...(mapLink !== undefined && { map_link: mapLink }), ...(startTime !== undefined && { start_time: startTime }), ...(endTime !== undefined && { end_time: endTime }) })
 
 /** Events live online in `events`; the last list is cached so pages show something while offline. */
 export const useEvents = () => {
@@ -25,7 +25,7 @@ export const useEvents = () => {
     error.value = ''
     try {
       if (!hasSupabase()) throw new Error('Events are stored online, and the online database is not set up here.')
-      const { data, error: e } = await useSupabase().from('events').select('id, name, date, place, link, start_time, end_time, details')
+      const { data, error: e } = await useSupabase().from('events').select('id, name, date, place, link, map_link, start_time, end_time, details')
       if (e) throw e
       events.value = (data ?? []).map(fromRow)
       localStorage.setItem(CACHE, JSON.stringify(events.value))

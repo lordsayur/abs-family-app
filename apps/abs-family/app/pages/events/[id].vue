@@ -46,16 +46,16 @@ const submit = () => run(async () => {
   await save(memberId.value, choice.value as RsvpStatus)
 }, 'Saved. Thank you!')
 
-const edit = async (e: Event, field: 'name' | 'date' | 'place' | 'link' | 'startTime' | 'endTime') => {
+const edit = async (e: Event, field: 'name' | 'date' | 'place' | 'link' | 'mapLink' | 'startTime' | 'endTime') => {
   const el = e.target as HTMLInputElement
   const v = el.value.trim()
   const old = event.value![field] ?? ''
-  if (field === 'link' && v && !/^https?:\/\//i.test(v)) { el.value = old; editError.value = 'The link must start with http:// or https://'; return }
+  if ((field === 'link' || field === 'mapLink') && v && !/^https?:\/\//i.test(v)) { el.value = old; editError.value = 'The link must start with http:// or https://'; return }
   if (field === 'startTime' || field === 'endTime') {
     const s = field === 'startTime' ? v : event.value!.startTime ?? '', n = field === 'endTime' ? v : event.value!.endTime ?? ''
     if (n && (!s || n <= s)) { el.value = old; editError.value = 'Set a start time, and make the end time after it.'; return }
   }
-  if (field !== 'place' && field !== 'link' && field !== 'startTime' && field !== 'endTime' && !v) { el.value = old; return } // name and date are required
+  if (field !== 'place' && field !== 'link' && field !== 'mapLink' && field !== 'startTime' && field !== 'endTime' && !v) { el.value = old; return } // name and date are required
   if (v === old) return
   editError.value = ''
   try { await update(id, { [field]: v || null }) } catch (err) { el.value = old; editError.value = (err as Error).message }
@@ -87,6 +87,8 @@ const withdraw = () => run(async () => { await remove(memberId.value); choice.va
       <div><dt><label for="ev-end">Ends</label></dt><dd><input id="ev-end" type="time" :value="event.endTime ?? ''" @change="edit($event, 'endTime')"></dd></div>
       <div><dt>When</dt><dd>{{ eventParts(event.date).full }}<template v-if="event.startTime">, {{ timeRange(event.startTime, event.endTime) }}</template> · {{ countdown(event.date) }}</dd></div>
       <div><dt><label for="ev-place">Place</label></dt><dd><input id="ev-place" :value="event.place ?? ''" maxlength="120" placeholder="To be announced" @change="edit($event, 'place')"></dd></div>
+      <div><dt><label for="ev-map">Map location</label></dt><dd><input id="ev-map" type="url" :value="event.mapLink ?? ''" maxlength="300" placeholder="https://maps.google.com/…" @change="edit($event, 'mapLink')"></dd></div>
+      <div v-if="event.mapLink"><dt /><dd><a :href="event.mapLink" target="_blank" rel="noopener noreferrer">Open map ↗</a></dd></div>
       <div><dt><label for="ev-link">Link</label></dt><dd><input id="ev-link" type="url" :value="event.link ?? ''" maxlength="300" placeholder="https://…" @change="edit($event, 'link')"></dd></div>
       <div v-if="event.link"><dt /><dd><a :href="event.link" target="_blank" rel="noopener noreferrer">Open link ↗</a></dd></div>
     </dl>

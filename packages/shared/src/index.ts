@@ -44,6 +44,8 @@ export interface FamilyEvent {
   /** null until announced */
   place: string | null
   link: string | null
+  /** map location of the place (e.g. a Google Maps link) */
+  mapLink: string | null
   startTime: string | null // HH:MM, 24-hour
   endTime: string | null
   /** rich text as HTML; run it through sanitizeHtml before showing */
