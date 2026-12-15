@@ -52,7 +52,7 @@ pnpm exec supabase migration new <name>
 
 ## Public URL (Cloudflare Tunnel)
 
-The dev server is exposed at `https://abs-family.lordsayur.fyi` through
+The dev server is exposed at `https://abs-dev.lordsayur.fyi` through
 `cloudflared` running inside the devcontainer. There are no published host ports.
 
 One-time setup inside the container:
@@ -60,7 +60,7 @@ One-time setup inside the container:
 ```bash
 cloudflared tunnel login
 cloudflared tunnel create abs-family
-cloudflared tunnel route dns -f <tunnel-id> abs-family.lordsayur.fyi
+cloudflared tunnel route dns -f <tunnel-id> abs-dev.lordsayur.fyi
 ```
 
 Then write `~/.cloudflared/config.yml`:
@@ -69,7 +69,7 @@ Then write `~/.cloudflared/config.yml`:
 tunnel: abs-family
 credentials-file: /home/node/.cloudflared/<tunnel-id>.json
 ingress:
-  - hostname: abs-family.lordsayur.fyi
+  - hostname: abs-dev.lordsayur.fyi
     service: http://localhost:3000
   - service: http_status:404
 ```

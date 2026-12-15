@@ -12,7 +12,7 @@ export default defineNuxtConfig({
 
   vite: {
     server: {
-      // Cloudflare tunnel hostname (abs-family.lordsayur.fyi)
+      // Cloudflare tunnel hostname (abs-dev.lordsayur.fyi)
       allowedHosts: ['.lordsayur.fyi'],
     },
   },
