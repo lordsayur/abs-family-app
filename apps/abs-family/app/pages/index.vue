@@ -34,7 +34,7 @@ const when = (b: { daysAway: number; on: Date }) =>
     <section class="stats">
       <div class="stat"><span>Members</span><b>{{ stats.members }}</b></div>
       <div v-for="[label, t] in [['Children', stats.children], ['Grandchildren', stats.grandchildren]] as const" :key="label" class="stat">
-        <span>{{ label }}</span><b>{{ t.total }}</b><small>♂ {{ t.male }} · ♀ {{ t.female }}</small>
+        <span>{{ label }}</span><b>{{ t.total }}</b><small>M {{ t.male }} · F {{ t.female }}</small>
       </div>
     </section>
   </ClientOnly>

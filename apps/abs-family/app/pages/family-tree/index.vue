@@ -1,5 +1,13 @@
 <script setup lang="ts">
 const { members, status, pending, syncNow, get, update, addSpouse, addChildren } = useFamilyMembers()
+// auto-sync is off on every visit; while on, sync every 5s (skipped if a sync is already running)
+const auto = ref(false)
+let timer: ReturnType<typeof setInterval> | undefined
+watch(auto, (on) => {
+  clearInterval(timer)
+  if (on) timer = setInterval(() => { if (status.value !== 'syncing') syncNow() }, 5000)
+})
+onBeforeUnmount(() => clearInterval(timer))
 const generations = computed(() => memberGenerations(members.value))
 const rows = computed(() => buildRows(members.value, generations.value))
 
@@ -231,5 +239,6 @@ const wheel = (e: WheelEvent) => {
   <NuxtLink to="/" class="icon-btn tree-btn tree-back" aria-label="Back">←</NuxtLink>
   <span class="tree-status" :class="status">{{ syncLabel(status, pending) }}</span>
   <button class="icon-btn tree-btn tree-sync" aria-label="Sync now" :disabled="status === 'syncing'" @click="syncNow()">⟳</button>
+  <button class="icon-btn tree-btn tree-auto" :class="{ on: auto }" :aria-pressed="auto" :aria-label="auto ? 'Turn off auto sync' : 'Turn on auto sync (every 5s)'" title="Auto sync every 5s" @click="auto = !auto">⏱</button>
   <button class="icon-btn tree-btn tree-center" aria-label="Centre on root" @click="recenter">◎</button>
 </template>
