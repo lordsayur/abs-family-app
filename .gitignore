@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+.output/
+.nuxt/
+.nitro/
+.cache/
+*.tsbuildinfo
+
+# PWA generated files
+dev-dist/
+sw.js
+workbox-*.js
+
+# Secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Supabase CLI local state
+supabase/.branches/
+supabase/.temp/
+
+# Logs and OS files
+*.log
+.DS_Store
+
+# Agent tooling generated state
+.ccc/
+cocoindex.db
+graphify-out/
+graph.html
+graph.json
+GRAPH_REPORT.md
+.ponytail/

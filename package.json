@@ -1,0 +1,14 @@
+{
+  "name": "abs-family",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @abs-family/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "supabase": "^2.0.0",
+    "typescript": "^5.9.0"
+  }
+}
