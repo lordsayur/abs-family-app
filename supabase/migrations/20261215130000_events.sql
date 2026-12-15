@@ -5,7 +5,10 @@ create table public.events (
   date date not null,
   place text,
   link text check (link is null or link ~* '^https?://'),
-  updated_at timestamptz not null default now()
+  start_time time,
+  end_time time,
+  updated_at timestamptz not null default now(),
+  check (end_time is null or (start_time is not null and end_time > start_time))
 );
 
 alter table public.events enable row level security;

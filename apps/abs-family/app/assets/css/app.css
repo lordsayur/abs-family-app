@@ -216,6 +216,7 @@ a.card.ev-link, .card { text-decoration: none; }
 .notice { margin: 0 0 14px; padding: 12px 14px; font-size: .92rem; color: var(--text); background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; }
 .notice a { color: var(--accent); font-weight: 600; }
 .rsvp { display: grid; gap: 14px; margin-bottom: 8px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .seg label { display: grid; place-items: center; min-height: 48px; padding: 8px; text-align: center; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
 .seg label.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }

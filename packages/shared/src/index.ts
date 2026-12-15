@@ -42,6 +42,8 @@ export interface FamilyEvent {
   /** null until announced */
   place: string | null
   link: string | null
+  startTime: string | null // HH:MM, 24-hour
+  endTime: string | null
 }
 
 export type RsvpStatus = 'going' | 'maybe' | 'not_going'

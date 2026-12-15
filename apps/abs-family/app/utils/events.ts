@@ -23,3 +23,9 @@ export const countdown = (iso: string, today = new Date()) => {
   const n = daysUntil(iso, today)
   return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 1 ? `In ${n} days` : `${-n} day${n === -1 ? '' : 's'} ago`
 }
+
+const clock = (t: string) => {
+  const [h, m] = t.split(':').map(Number) as [number, number]
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+export const timeRange = (start: string | null, end: string | null) => (start ? clock(start) + (end ? ` – ${clock(end)}` : '') : '')

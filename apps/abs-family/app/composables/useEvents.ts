@@ -1,8 +1,11 @@
 import type { FamilyEvent } from '@abs-family/shared'
 
 const CACHE = 'abs-family:events:v1'
-type Draft = Pick<FamilyEvent, 'name' | 'date' | 'place' | 'link'>
-const fromRow = (r: { id: string; name: string; date: string; place: string | null; link: string | null }): FamilyEvent => ({ id: r.id, name: r.name, date: r.date, place: r.place, link: r.link })
+type Draft = Pick<FamilyEvent, 'name' | 'date' | 'place' | 'link' | 'startTime' | 'endTime'>
+type Row = { id: string; name: string; date: string; place: string | null; link: string | null; start_time: string | null; end_time: string | null }
+const hm = (t: string | null) => t?.slice(0, 5) ?? null // the database sends HH:MM:SS
+const fromRow = (r: Row): FamilyEvent => ({ id: r.id, name: r.name, date: r.date, place: r.place, link: r.link, startTime: hm(r.start_time), endTime: hm(r.end_time) })
+const toRow = ({ startTime, endTime, ...d }: Partial<Draft>) => ({ ...d, ...(startTime !== undefined && { start_time: startTime }), ...(endTime !== undefined && { end_time: endTime }) })
 
 /** Events live online in `events`; the last list is cached so pages show something while offline. */
 export const useEvents = () => {
@@ -22,7 +25,7 @@ export const useEvents = () => {
     error.value = ''
     try {
       if (!hasSupabase()) throw new Error('Events are stored online, and the online database is not set up here.')
-      const { data, error: e } = await useSupabase().from('events').select('id, name, date, place, link')
+      const { data, error: e } = await useSupabase().from('events').select('id, name, date, place, link, start_time, end_time')
       if (e) throw e
       events.value = (data ?? []).map(fromRow)
       localStorage.setItem(CACHE, JSON.stringify(events.value))
@@ -44,13 +47,13 @@ export const useEvents = () => {
   return {
     events, loading, error, load,
     async add(d: Draft) {
-      const { data, error: e } = await useSupabase().from('events').insert(d).select('id').single()
+      const { data, error: e } = await useSupabase().from('events').insert(toRow(d)).select('id').single()
       if (e || !data) throw fail(e, 'add the event')
       await load()
       return data.id as string
     },
     update: (id: string, d: Partial<Draft>) =>
-      write('save the event', () => useSupabase().from('events').update({ ...d, updated_at: new Date().toISOString() }).eq('id', id)),
+      write('save the event', () => useSupabase().from('events').update({ ...toRow(d), updated_at: new Date().toISOString() }).eq('id', id)),
     remove: (id: string) => write('delete the event', () => useSupabase().from('events').delete().eq('id', id)),
   }
 }
