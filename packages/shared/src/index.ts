@@ -1,4 +1,4 @@
-export type MiniAppId = 'family-tree' | 'family-day'
+export type MiniAppId = 'family-tree' | 'family-database' | 'events'
 
 export interface MiniApp {
   id: MiniAppId
@@ -7,7 +7,8 @@ export interface MiniApp {
 
 export const MINI_APPS: readonly MiniApp[] = [
   { id: 'family-tree', name: 'Family Tree' },
-  { id: 'family-day', name: 'Family Day' },
+  { id: 'family-database', name: 'Family Database' },
+  { id: 'events', name: 'Events' },
 ]
 
 export type Gender = 'male' | 'female'
@@ -32,3 +33,15 @@ export interface FamilyMember {
   /** Soft delete (ISO timestamp) so other devices learn about the removal. */
   deletedAt: string | null
 }
+
+export interface FamilyEvent {
+  id: string
+  name: string
+  /** ISO date (YYYY-MM-DD) */
+  date: string
+  /** null until announced */
+  place: string | null
+  link: string | null
+}
+
+export type RsvpStatus = 'going' | 'maybe' | 'not_going'

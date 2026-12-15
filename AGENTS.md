@@ -6,7 +6,7 @@ Source of truth for every AI coding agent in this repository. Per-agent files on
 
 ABS Family is a TypeScript monorepo (pnpm workspaces).
 
-- `apps/abs-family`: Nuxt PWA. The main app shell. Mini apps (Family Tree, Family Day) plug into it.
+- `apps/abs-family`: Nuxt PWA. The main app shell. Mini apps (Family Tree, Family Database, Events) plug into it.
 - `packages/shared`: types and constants shared by apps (`MiniAppId`, `MINI_APPS`).
 - `supabase/`: backend (migrations, edge functions, config). Supabase is the only backend.
 

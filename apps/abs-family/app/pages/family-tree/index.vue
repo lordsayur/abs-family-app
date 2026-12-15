@@ -1,12 +1,5 @@
 <script setup lang="ts">
 const { members, status, pending, syncNow, get, update, addSpouse, addChildren } = useFamilyMembers()
-const STATUS_LABEL: Record<string, string> = { local: 'Local only', signedout: 'Not signed in', pending: 'Waiting to upload', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline', error: 'Sync error' }
-// pending edits are always shown, so "Synced" really means everything is uploaded
-const statusText = computed(() => {
-  const base = STATUS_LABEL[status.value]
-  if (!pending.value || status.value === 'syncing') return base
-  return status.value === 'pending' ? `${pending.value} to upload` : `${base} · ${pending.value} to upload`
-})
 const layout = computed(() => layoutTree(members.value, ROOT_ID))
 const editingId = ref<string>()
 const draft = ref('')
@@ -147,7 +140,7 @@ const wheel = (e: WheelEvent) => {
     </div>
   </div>
   <NuxtLink to="/" class="icon-btn tree-btn tree-back" aria-label="Back">←</NuxtLink>
-  <span class="tree-status" :class="status">{{ statusText }}</span>
+  <span class="tree-status" :class="status">{{ syncLabel(status, pending) }}</span>
   <button class="icon-btn tree-btn tree-sync" aria-label="Sync now" :disabled="status === 'syncing'" @click="syncNow()">⟳</button>
   <button class="icon-btn tree-btn tree-center" aria-label="Centre on root" @click="recenter">◎</button>
 </template>

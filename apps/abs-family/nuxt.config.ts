@@ -10,6 +10,8 @@ export default defineNuxtConfig({
   // family data lives in the browser (local-first), so these pages gain nothing from SSR and would mismatch on hydration
   routeRules: {
     '/family-tree/**': { ssr: false },
+    '/family-database': { ssr: false },
+    '/events/**': { ssr: false }, // RSVPs and the member list are per-browser, so no server rendering
     '/login': { ssr: false },
     // dev: lets phones on the tunnel reach the local Supabase through this app's origin (NUXT_PUBLIC_SUPABASE_URL=/supabase)
     '/supabase/**': { proxy: 'http://localhost:54321/**' },

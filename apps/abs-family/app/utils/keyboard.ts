@@ -3,7 +3,8 @@ export const parentOf = (path: string) => {
   const p = path.replace(/\/+$/, '') || '/'
   if (/^\/family-tree\/[^/]+\/add\/[^/]+$/.test(p)) return p.replace(/\/add\/[^/]+$/, '')
   if (/^\/family-tree\/[^/]+$/.test(p)) return '/family-tree'
-  if (p === '/family-tree') return '/'
+  if (/^\/events\/[^/]+$/.test(p)) return '/events'
+  if (p === '/family-tree' || p === '/family-database' || p === '/events') return '/'
   return null
 }
 

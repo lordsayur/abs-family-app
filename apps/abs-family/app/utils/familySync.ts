@@ -3,6 +3,14 @@ import type { FamilyMember } from '@abs-family/shared'
 
 export type SyncStatus = 'local' | 'signedout' | 'pending' | 'syncing' | 'synced' | 'offline' | 'error'
 
+const STATUS_LABEL: Record<SyncStatus, string> = { local: 'Local only', signedout: 'Not signed in', pending: 'Waiting to upload', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline', error: 'Sync error' }
+
+/** Status wording shown to people; waiting edits are always counted so "Synced" really means everything is uploaded. */
+export const syncLabel = (status: SyncStatus, pending: number) => {
+  if (!pending || status === 'syncing') return STATUS_LABEL[status]
+  return status === 'pending' ? `${pending} to upload` : `${STATUS_LABEL[status]} · ${pending} to upload`
+}
+
 const PUSHED_KEY = 'abs-family:pushed:v1'
 
 const toRow = (m: FamilyMember) => ({
@@ -26,12 +34,16 @@ export function startFamilySync(all: Ref<FamilyMember[]>, status: Ref<SyncStatus
   const sb = useSupabase()
   let running = false
   let again = false
+  let current: Promise<void> = Promise.resolve() // callers asking while a sync runs wait for it
   const pushed: Record<string, string> = (() => { try { return JSON.parse(localStorage.getItem(PUSHED_KEY) ?? '{}') } catch { return {} } })()
   const recount = () => { pending.value = all.value.filter((l) => pushed[l.id] !== l.updatedAt).length }
   recount()
 
-  const sync = async () => {
-    if (running) { again = true; return }
+  const sync = (): Promise<void> => {
+    if (running) { again = true; return current }
+    return (current = run())
+  }
+  const run = async () => {
     running = true
     try {
       status.value = 'syncing'

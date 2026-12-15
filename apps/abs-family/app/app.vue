@@ -36,7 +36,7 @@ useHead({
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" :class="{ wide: route.path.startsWith('/family-database') }">
     <header class="bar">
       <h1>ABS <span>Family</span></h1>
       <button class="icon-btn" aria-label="Toggle theme" @click="toggle">{{ theme === 'dark' ? '☀' : '☾' }}</button>

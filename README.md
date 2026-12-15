@@ -1,7 +1,7 @@
 # ABS Family
 
 A TypeScript monorepo. The main app is **ABS Family**, a PWA that hosts mini apps
-such as **Family Tree** and **Family Day**. Frontend is Nuxt, backend is Supabase.
+such as **Family Tree**, **Family Database** and **Events**. Frontend is Nuxt, backend is Supabase.
 
 ## Layout
 
@@ -82,4 +82,4 @@ config exists. The Vite dev server allows the `.lordsayur.fyi` host.
 - [ ] App icons for the PWA manifest (`apps/abs-family/public/`)
 - [ ] Supabase auth
 - [ ] Family Tree mini app
-- [ ] Family Day mini app
+- [ ] Events mini app (events are hardcoded; RSVPs live in Supabase)
