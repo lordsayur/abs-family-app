@@ -90,7 +90,7 @@ section + section { margin-top: 28px; }
 .tree-edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
 .tree-edges path { fill: none; stroke: var(--muted); stroke-width: 2; opacity: .6; }
 .node {
-  position: absolute; display: grid; place-items: center; padding: 6px 10px; text-align: center;
+  position: absolute; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; text-align: center;
   font-size: .85rem; font-weight: 600; line-height: 1.2;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
 }
@@ -229,3 +229,14 @@ a.card.ev-link, .card { text-decoration: none; }
 .details dd.names { max-width: 65%; font-weight: 400; }
 .names.pad { margin: 0; padding: 0 16px 14px; color: var(--muted); }
 section + section { margin-top: 28px; }
+
+/* member photos */
+.avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--border); }
+.card .avatar { width: 44px; height: 44px; }
+.node .avatar { width: 32px; height: 32px; pointer-events: none; }
+.node > span:not(.warn):not(.mini) { min-width: 0; overflow-wrap: anywhere; }
+.photo { display: flex; align-items: center; gap: 16px; margin: 0 0 20px; }
+.photo .avatar { width: 72px; height: 72px; }
+.photo .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo input[type=file] { display: none; }
+.photo .btn { margin: 0; cursor: pointer; }

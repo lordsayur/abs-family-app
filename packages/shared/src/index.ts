@@ -22,6 +22,8 @@ export interface FamilyMember {
   birthDate: string | null
   /** Number of this member within the family (1, 2, 3, …). */
   position: number | null
+  /** Public address of the member's photo; null shows a default picture. */
+  imageUrl: string | null
   fatherId: string | null
   motherId: string | null
   /** Current marriages, symmetric. Men: up to 4 wives. Women: at most 1 husband. */

@@ -10,7 +10,12 @@ const hero = { image: `${useRuntimeConfig().app.baseURL}hero.jpg`, title: 'ABS F
 const { events, load: loadEvents } = useEvents()
 onMounted(loadEvents)
 const upcoming = computed(() => events.value.filter((e) => isUpcoming(e.date)))
-const past = computed(() => events.value.filter((e) => !isUpcoming(e.date)))
+const { members } = useFamilyMembers()
+const soon = computed(() => birthdays(members.value))
+const today = computed(() => soon.value.filter((b) => b.daysAway === 0))
+const later = computed(() => soon.value.filter((b) => b.daysAway > 0))
+const when = (b: { daysAway: number; on: Date }) =>
+  `${b.daysAway === 1 ? 'Tomorrow' : `In ${b.daysAway} days`} · ${b.on.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}`
 </script>
 
 <template>
@@ -30,13 +35,27 @@ const past = computed(() => events.value.filter((e) => !isUpcoming(e.date)))
     </ul>
   </section>
 
-  <section>
-    <h3 class="section-title">Past events</h3>
-    <ul class="grid">
-      <li v-for="e in past" :key="e.id"><EventCard :event="e" /></li>
-      <li v-if="!past.length" class="empty">No past events yet</li>
-    </ul>
-  </section>
+  <ClientOnly>
+    <section>
+      <h3 class="section-title">Birthdays today</h3>
+      <ul class="grid">
+        <li v-for="b in today" :key="b.member.id">
+          <NuxtLink :to="`/family-tree/${b.member.id}`" class="card"><MemberAvatar :member="b.member" /><span class="ev"><span>{{ b.member.name }} 🎂</span><small>Turns {{ b.turning }} today</small></span></NuxtLink>
+        </li>
+        <li v-if="!today.length" class="empty">No birthdays today</li>
+      </ul>
+    </section>
+
+    <section>
+      <h3 class="section-title">Upcoming birthdays</h3>
+      <ul class="grid">
+        <li v-for="b in later" :key="b.member.id">
+          <NuxtLink :to="`/family-tree/${b.member.id}`" class="card"><MemberAvatar :member="b.member" /><span class="ev"><span>{{ b.member.name }}</span><small>Turns {{ b.turning }} · {{ when(b) }}</small></span></NuxtLink>
+        </li>
+        <li v-if="!later.length" class="empty">No birthdays in the next 30 days</li>
+      </ul>
+    </section>
+  </ClientOnly>
 
   <section>
     <h3 class="section-title">Mini apps</h3>

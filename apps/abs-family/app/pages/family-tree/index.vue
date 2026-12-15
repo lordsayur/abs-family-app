@@ -131,6 +131,7 @@ const wheel = (e: WheelEvent) => {
         :class="{ root: p.member.id === ROOT_ID || p.member.spouseIds.includes(ROOT_ID), ex: p.ex }"
         :style="{ left: `${p.x}px`, top: `${p.y}px`, width: `${NODE_W}px`, height: `${NODE_H}px` }"
       >
+        <MemberAvatar :member="p.member" />
         <input v-if="editingId === p.member.id" v-model="draft" v-focus maxlength="60" @keydown.enter="commit" @blur="commit">
         <span v-else>{{ p.member.name }}</span>
         <span v-if="isIncomplete(p.member)" class="warn" title="Details incomplete" role="img" aria-label="Details incomplete">!</span>

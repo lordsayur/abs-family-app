@@ -27,6 +27,18 @@ const relations = computed(() => [
 ] as const)
 const end = (s: FamilyMember) => confirm(`Mark the marriage to ${s.name} as ended?`) && endMarriage(id, s.id)
 
+const photoBusy = ref(false)
+const photoError = ref('')
+const setPhoto = async (e: Event) => {
+  const el = e.target as HTMLInputElement
+  const file = el.files?.[0]
+  el.value = '' // lets the same picture be chosen again
+  if (!file) return
+  photoBusy.value = true
+  photoError.value = ''
+  try { await update(id, { imageUrl: await uploadPhoto(id, file) }) } catch (err) { photoError.value = (err as Error).message } finally { photoBusy.value = false }
+}
+
 const blocker = computed(() => deleteBlocker(id))
 const confirming = ref(false)
 const typed = ref('')
@@ -42,6 +54,16 @@ const askDelete = () => (isDefaultName(m.value!.name) ? doDelete() : (confirming
   <NuxtLink to="/family-tree" class="back">← Family tree</NuxtLink>
   <p v-if="!m" class="empty">Member not found</p>
   <template v-else>
+    <div class="photo">
+      <MemberAvatar :member="m" />
+      <div class="actions">
+        <label class="btn small" :aria-disabled="photoBusy">{{ photoBusy ? 'Uploading…' : m.imageUrl ? 'Change photo' : 'Add photo' }}
+          <input type="file" accept="image/*" :disabled="photoBusy" @change="setPhoto">
+        </label>
+        <button v-if="m.imageUrl" class="btn small del" @click="update(id, { imageUrl: null })">Remove</button>
+      </div>
+    </div>
+    <p v-if="photoError" class="hint err left" role="alert">{{ photoError }}</p>
     <input class="title-input" :value="m.name" maxlength="60" aria-label="Name" @change="save($event, 'name')">
     <dl class="details">
       <div>
