@@ -166,3 +166,11 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .err { color: #ef4444; }
 
 .gen { position: absolute; width: 56px; display: grid; place-items: center; font-size: .7rem; font-weight: 600; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+
+/* keyboard shortcut help */
+.keyhelp { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgb(0 0 0 / .55); }
+.keyhelp-card { width: min(420px, 100%); padding: 20px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
+.keyhelp-card .details { margin-bottom: 16px; }
+.keyhelp-card dd { font-weight: 400; text-align: right; color: var(--muted); }
+kbd { padding: 2px 8px; font: 600 .85rem ui-monospace, monospace; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.tree-status.pending, .tree-status.offline { color: #f59e0b; }

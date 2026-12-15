@@ -40,12 +40,13 @@ const load = (): FamilyMember[] | undefined => {
 export const useFamilyMembers = () => {
   const all = useState<FamilyMember[]>('family-members', () => SEED.map((x) => ({ ...x })))
   const status = useState<SyncStatus>('sync-status', () => 'local')
+  const pending = useState('sync-pending', () => 0)
   if (import.meta.client && !hydrated) {
     hydrated = true
     const saved = load()
     if (saved?.length) all.value = saved
     watch(all, (v) => localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(v)), { deep: true })
-    syncNow = startFamilySync(all, status)
+    syncNow = startFamilySync(all, status, pending)
   }
   const members = computed(() => all.value.filter((x) => !x.deletedAt))
   const get = (id?: string | null) => (id ? members.value.find((x) => x.id === id) : undefined)
@@ -77,6 +78,7 @@ export const useFamilyMembers = () => {
   return {
     members,
     status,
+    pending,
     syncNow: () => syncNow(),
     get,
     deleteBlocker,

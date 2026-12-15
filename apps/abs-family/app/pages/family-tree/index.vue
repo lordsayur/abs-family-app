@@ -1,6 +1,12 @@
 <script setup lang="ts">
-const { members, status, syncNow, get, update, addSpouse, addChildren } = useFamilyMembers()
-const STATUS_LABEL: Record<string, string> = { local: 'Local only', signedout: 'Not signed in', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline', error: 'Sync error' }
+const { members, status, pending, syncNow, get, update, addSpouse, addChildren } = useFamilyMembers()
+const STATUS_LABEL: Record<string, string> = { local: 'Local only', signedout: 'Not signed in', pending: 'Waiting to upload', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline', error: 'Sync error' }
+// pending edits are always shown, so "Synced" really means everything is uploaded
+const statusText = computed(() => {
+  const base = STATUS_LABEL[status.value]
+  if (!pending.value || status.value === 'syncing') return base
+  return status.value === 'pending' ? `${pending.value} to upload` : `${base} · ${pending.value} to upload`
+})
 const layout = computed(() => layoutTree(members.value, ROOT_ID))
 const editingId = ref<string>()
 const draft = ref('')
@@ -27,7 +33,27 @@ const recenter = () => {
   view.x = r.width / 2 - c.x * view.k
   view.y = r.height * 0.35 - c.y * view.k
 }
-onMounted(recenter)
+
+// keyboard: arrows pan (Shift = faster), +/- zoom about the centre, 0 recentres
+const onKey = (e: KeyboardEvent) => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return
+  const step = e.shiftKey ? 180 : 60
+  const r = stage.value!.getBoundingClientRect()
+  const zoom = (f: number) => zoomAt(r.width / 2, r.height / 2, view.k * f)
+  const keys: Record<string, () => void> = {
+    ArrowLeft: () => { view.x += step }, // the camera moves left, so the tree shifts right
+    ArrowRight: () => { view.x -= step },
+    ArrowUp: () => { view.y += step },
+    ArrowDown: () => { view.y -= step },
+    '+': () => zoom(1.2), '=': () => zoom(1.2),
+    '-': () => zoom(1 / 1.2), _: () => zoom(1 / 1.2),
+    0: recenter,
+  }
+  const run = keys[e.key]
+  if (run) { e.preventDefault(); run() }
+}
+onMounted(() => { recenter(); window.addEventListener('keydown', onKey) })
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 // zoom keeping the screen point (px, py) fixed
 const zoomAt = (px: number, py: number, k: number) => {
@@ -121,7 +147,7 @@ const wheel = (e: WheelEvent) => {
     </div>
   </div>
   <NuxtLink to="/" class="icon-btn tree-btn tree-back" aria-label="Back">←</NuxtLink>
-  <span class="tree-status" :class="status">{{ STATUS_LABEL[status] }}</span>
+  <span class="tree-status" :class="status">{{ statusText }}</span>
   <button class="icon-btn tree-btn tree-sync" aria-label="Sync now" :disabled="status === 'syncing'" @click="syncNow()">⟳</button>
   <button class="icon-btn tree-btn tree-center" aria-label="Centre on root" @click="recenter">◎</button>
 </template>
