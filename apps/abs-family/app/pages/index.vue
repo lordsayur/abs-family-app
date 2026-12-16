@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MINI_APPS } from '@abs-family/shared'
 
-const READY = ['family-tree', 'family-database', 'events', 'family-statistics'] // mini apps that have a page yet
+const READY = ['family-tree', 'family-database', 'events', 'family-statistics', 'lucky-draw'] // mini apps that have a page yet
 const { signedIn, refresh, signOut } = useAuth()
 onMounted(refresh)
 

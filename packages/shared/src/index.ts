@@ -1,4 +1,4 @@
-export type MiniAppId = 'family-tree' | 'family-database' | 'events' | 'family-statistics'
+export type MiniAppId = 'family-tree' | 'family-database' | 'events' | 'family-statistics' | 'lucky-draw'
 
 export interface MiniApp {
   id: MiniAppId
@@ -10,6 +10,7 @@ export const MINI_APPS: readonly MiniApp[] = [
   { id: 'family-database', name: 'Family Database' },
   { id: 'events', name: 'Events' },
   { id: 'family-statistics', name: 'Family Statistics' },
+  { id: 'lucky-draw', name: 'Lucky Draw' },
 ]
 
 export type Gender = 'male' | 'female'

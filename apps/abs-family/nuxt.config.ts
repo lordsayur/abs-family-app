@@ -12,6 +12,7 @@ export default defineNuxtConfig({
     '/family-tree/**': { ssr: false },
     '/family-database': { ssr: false },
     '/events/**': { ssr: false }, // RSVPs and the member list are per-browser, so no server rendering
+    '/lucky-draw/**': { ssr: false }, // sessions live in this browser, and WebGL needs one
     '/login': { ssr: false },
     // dev: lets phones on the tunnel reach the local Supabase through this app's origin (NUXT_PUBLIC_SUPABASE_URL=/supabase)
     '/supabase/**': { proxy: 'http://localhost:54321/**' },

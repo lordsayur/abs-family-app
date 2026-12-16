@@ -12,9 +12,11 @@
     "@abs-family/shared": "workspace:*",
     "@supabase/supabase-js": "^2.0.0",
     "nuxt": "^4.0.0",
+    "three": "^0.187.0",
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@types/three": "^0.187.0",
     "@vite-pwa/nuxt": "^1.0.0",
     "typescript": "^5.9.0",
     "vue-tsc": "^3.0.0"

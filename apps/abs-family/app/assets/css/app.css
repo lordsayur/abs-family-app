@@ -323,3 +323,9 @@ section + section { margin-top: 28px; }
 .heat { display: grid; grid-template-columns: 32px repeat(31, 1fr); gap: 2px; align-items: center; }
 .heat i { aspect-ratio: 1; border-radius: 3px; }
 .heat .bl { font-size: .75rem; }
+
+/* Lucky Draw: bold festive buttons */
+.btn.fest { margin-top: 0; min-height: 54px; font-weight: 800; letter-spacing: .01em; color: #fff; background: linear-gradient(135deg, #ff9f1c, #ff3d81 60%, #a855f7); border: 0; box-shadow: 0 6px 18px #ff3d8155, inset 0 1px 0 #fff6; }
+.btn.fest:active { transform: scale(.98); }
+.btn.fest:disabled { color: #ffffffb0; background: #5b5560; box-shadow: none; opacity: .75; }
+.btn.fest.alt { color: var(--text); background: var(--surface); border: 2px solid #ff9f1c; box-shadow: none; }
