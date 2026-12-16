@@ -79,15 +79,7 @@ const exportCsv = () => {
           <option v-for="g in generationOptions" :key="g" :value="g">Generation {{ g }}</option>
         </select>
       </label>
-      <label>Father or mother
-        <select v-model="filters.parent">
-          <option value="">Anyone</option>
-          <option v-for="p in parentOptions" :key="p.id" :value="p.id">{{ p.name }}</option>
-        </select>
-      </label>
-      <label v-if="filters.parent">How far down?
-        <select v-model.number="filters.depth"><option v-for="[n, label] in DEPTHS" :key="n" :value="n">{{ label }}</option></select>
-      </label>
+      <ParentPicker v-model="filters.parents" v-model:deep="filters.deep" :options="parentOptions" />
       <label>Has children?
         <select v-model="filters.children"><option value="">Either</option><option value="yes">Yes</option><option value="no">No</option></select>
       </label>

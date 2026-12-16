@@ -116,17 +116,17 @@ export interface Filters {
   ageMax: number | '' | null
   marital: '' | 'married' | 'single' | 'former'
   generation: '' | number
-  /** id of a father or mother: show their descendants */
-  parent: string
-  /** how many generations below `parent` to include; 0 = all of them */
-  depth: number
+  /** ids of fathers or mothers: show the children of any of them */
+  parents: string[]
+  /** also include grandchildren and everyone further down */
+  deep: boolean
   children: '' | 'yes' | 'no'
   status: '' | 'alive' | 'deceased'
   missingOnly: boolean
   soon: boolean
 }
 
-export const emptyFilters = (): Filters => ({ q: '', gender: '', month: '', ageMin: null, ageMax: null, marital: '', generation: '', parent: '', depth: 1, children: '', status: '', missingOnly: false, soon: false })
+export const emptyFilters = (): Filters => ({ q: '', gender: '', month: '', ageMin: null, ageMax: null, marital: '', generation: '', parents: [], deep: false, children: '', status: '', missingOnly: false, soon: false })
 
 export const DEPTHS = [[1, 'Children only'], [2, 'Children and grandchildren'], [3, 'Up to 3 generations down'], [4, 'Up to 4 generations down'], [0, 'All descendants']] as const
 
@@ -146,7 +146,7 @@ export function descendants(rows: Row[], id: string, depth: number): Set<string>
 }
 
 export function applyFilters(rows: Row[], f: Filters): Row[] {
-  const line = f.parent ? descendants(rows, f.parent, f.depth) : null
+  const line = f.parents.length ? new Set(f.parents.flatMap((p) => [...descendants(rows, p, f.deep ? 0 : 1)])) : null
   const q = f.q.trim().toLowerCase()
   const lo = num(f.ageMin)
   const hi = num(f.ageMax)
@@ -171,7 +171,7 @@ export function applyFilters(rows: Row[], f: Filters): Row[] {
 
 /** How many filters are switched on. */
 export const activeFilters = (f: Filters) =>
-  [f.q.trim(), f.gender, f.month, num(f.ageMin) !== null || num(f.ageMax) !== null, f.marital, f.generation, f.parent, f.children, f.status, f.missingOnly, f.soon].filter(Boolean).length
+  [f.q.trim(), f.gender, f.month, num(f.ageMin) !== null || num(f.ageMax) !== null, f.marital, f.generation, f.parents.length, f.children, f.status, f.missingOnly, f.soon].filter(Boolean).length
 
 /** Sorts by a column; empty values always go last. */
 export function sortRows(rows: Row[], col: Col, dir: 1 | -1): Row[] {
