@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { members } = useFamilyMembers()
-const rows = computed(() => buildRows(members.value, memberGenerations(members.value)))
+const rows = computed(() => buildRows(members.value.filter((m) => !m.animal), memberGenerations(members.value)))
 const s = computed(() => statistics(rows.value))
 const pct = (n: number) => (s.value.total ? (n / s.value.total) * 100 : 0)
 const donut = computed(() => `conic-gradient(var(--male) 0 ${pct(s.value.male)}%, var(--female) 0 ${pct(s.value.male + s.value.female)}%, var(--border) 0)`)

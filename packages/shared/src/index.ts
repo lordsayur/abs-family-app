@@ -29,6 +29,10 @@ export interface FamilyMember {
   deceased: boolean
   /** ISO date (YYYY-MM-DD); only set when deceased */
   deathDate: string | null
+  /** Pet or other animal; excluded from statistics. */
+  animal: boolean
+  /** e.g. Cat; only set when animal */
+  animalType: string | null
   fatherId: string | null
   motherId: string | null
   /** Current marriages, symmetric. Men: up to 4 wives. Women: at most 1 husband. */

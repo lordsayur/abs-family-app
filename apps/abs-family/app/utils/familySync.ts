@@ -14,11 +14,11 @@ export const syncLabel = (status: SyncStatus, pending: number) => {
 const PUSHED_KEY = 'abs-family:pushed:v1'
 
 const toRow = (m: FamilyMember) => ({
-  id: m.id, name: m.name, gender: m.gender, birth_date: m.birthDate, position: m.position, image_url: m.imageUrl ?? null, deceased: !!m.deceased, death_date: m.deceased ? m.deathDate ?? null : null, father_id: m.fatherId, mother_id: m.motherId,
+  id: m.id, name: m.name, gender: m.gender, birth_date: m.birthDate, position: m.position, image_url: m.imageUrl ?? null, deceased: !!m.deceased, death_date: m.deceased ? m.deathDate ?? null : null, animal: !!m.animal, animal_type: m.animal ? m.animalType ?? null : null, father_id: m.fatherId, mother_id: m.motherId,
   spouse_ids: m.spouseIds, ex_spouse_ids: m.exSpouseIds, updated_at: m.updatedAt, deleted_at: m.deletedAt,
 })
 const fromRow = (r: Record<string, any>): FamilyMember => ({
-  id: r.id, name: r.name, gender: r.gender, birthDate: r.birth_date, position: r.position ?? null, imageUrl: r.image_url ?? null, deceased: !!r.deceased, deathDate: r.death_date ?? null, fatherId: r.father_id, motherId: r.mother_id,
+  id: r.id, name: r.name, gender: r.gender, birthDate: r.birth_date, position: r.position ?? null, imageUrl: r.image_url ?? null, deceased: !!r.deceased, deathDate: r.death_date ?? null, animal: !!r.animal, animalType: r.animal_type ?? null, fatherId: r.father_id, motherId: r.mother_id,
   spouseIds: r.spouse_ids, exSpouseIds: r.ex_spouse_ids, updatedAt: r.updated_at, deletedAt: r.deleted_at,
 })
 const ts = (s: string) => Date.parse(s)

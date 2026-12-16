@@ -12,9 +12,9 @@ onMounted(loadEvents)
 const upcoming = computed(() => events.value.filter((e) => isUpcoming(e.date)))
 const { members } = useFamilyMembers()
 const soon = computed(() => birthdays(members.value))
-const stats = computed(() => familyStats(members.value, ROOT_ID))
+const stats = computed(() => familyStats(members.value.filter((m) => !m.animal), ROOT_ID))
 const month = new Date().getMonth() + 1
-const monthCount = computed(() => members.value.filter((m) => Number(m.birthDate?.split('-')[1]) === month).length)
+const monthCount = computed(() => members.value.filter((m) => !m.animal && Number(m.birthDate?.split('-')[1]) === month).length)
 const today = computed(() => soon.value.filter((b) => b.daysAway === 0))
 const later = computed(() => soon.value.filter((b) => b.daysAway > 0))
 const when = (b: { daysAway: number; on: Date }) =>

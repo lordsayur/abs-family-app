@@ -91,6 +91,14 @@ const askDelete = () => (isDefaultName(m.value!.name) ? doDelete() : (confirming
         <dt><label for="deceased">Deceased</label></dt>
         <dd><input id="deceased" type="checkbox" :checked="m.deceased" @change="update(id, { deceased: ($event.target as HTMLInputElement).checked, deathDate: null })"></dd>
       </div>
+      <div>
+        <dt><label for="animal">Animal</label></dt>
+        <dd><input id="animal" type="checkbox" :checked="m.animal" @change="update(id, { animal: ($event.target as HTMLInputElement).checked, animalType: null })"></dd>
+      </div>
+      <div v-if="m.animal">
+        <dt><label for="atype">Animal type</label></dt>
+        <dd><input id="atype" type="text" placeholder="Cat" :value="m.animalType ?? ''" @change="update(id, { animalType: ($event.target as HTMLInputElement).value.trim() || null })"></dd>
+      </div>
       <div v-if="m.deceased">
         <dt><label for="dday">Date of death</label></dt>
         <dd><input id="dday" type="date" :min="m.birthDate ?? undefined" :value="m.deathDate ?? ''" @change="update(id, { deathDate: ($event.target as HTMLInputElement).value || null })"></dd>
