@@ -6,7 +6,7 @@ const { signedIn, refresh, signOut } = useAuth()
 onMounted(refresh)
 
 // TODO: replace the hero with Supabase data once it is stored there; events come from useEvents()
-const hero = { image: `${useRuntimeConfig().app.baseURL}hero.jpg`, title: 'ABS Family', subtitle: 'Together, always.' }
+const hero = { image: `${useRuntimeConfig().app.baseURL}hero.jpg` }
 const { events, load: loadEvents } = useEvents()
 onMounted(loadEvents)
 const upcoming = computed(() => events.value.filter((e) => isUpcoming(e.date)))
@@ -24,11 +24,9 @@ const when = (b: { daysAway: number; on: Date }) =>
 <template>
   <section class="hero">
     <img :src="hero.image" alt="ABS Family gathering" fetchpriority="high">
-    <div class="hero-text">
-      <h2>{{ hero.title }}</h2>
-      <p>{{ hero.subtitle }}</p>
-    </div>
   </section>
+
+  <h1 class="family-name" dir="rtl" lang="ar">عائلة بدرية الصالحين</h1>
 
   <ClientOnly>
     <section class="stats">
