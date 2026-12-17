@@ -94,7 +94,7 @@ const startOver = () => {
 <style scoped>
 .sub { padding: 0; margin: -12px 0 12px; }
 .stage { margin-bottom: 20px; }
-.bar { display: grid; gap: 8px; justify-items: center; min-height: 72px; padding-top: 12px; }
+.bar { display: grid; gap: 8px; justify-items: center; justify-content: center; text-align: center; min-height: 72px; padding: 12px 0 0; }
 .bar .btn { max-width: 360px; }
 .pulse { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.04); } }
