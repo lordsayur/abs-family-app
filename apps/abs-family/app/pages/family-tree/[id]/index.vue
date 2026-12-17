@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FamilyMember } from '@abs-family/shared'
+import { ANIMAL_TYPES, type FamilyMember } from '@abs-family/shared'
 const id = useRoute().params.id as string
 // back to wherever the user came from; a direct visit (no history) falls back to the tree
 const router = useRouter()
@@ -97,7 +97,13 @@ const askDelete = () => (isDefaultName(m.value!.name) ? doDelete() : (confirming
       </div>
       <div v-if="m.animal">
         <dt><label for="atype">Animal type</label></dt>
-        <dd><input id="atype" type="text" placeholder="Cat" :value="m.animalType ?? ''" @change="update(id, { animalType: ($event.target as HTMLInputElement).value.trim() || null })"></dd>
+        <dd>
+          <select id="atype" :value="m.animalType ?? ''" @change="update(id, { animalType: ($event.target as HTMLSelectElement).value || null })">
+            <option value="">Select…</option>
+            <option v-if="m.animalType && !(m.animalType in ANIMAL_TYPES)" :value="m.animalType">{{ m.animalType }}</option>
+            <option v-for="(icon, t) in ANIMAL_TYPES" :key="t" :value="t">{{ icon }} {{ t }}</option>
+          </select>
+        </dd>
       </div>
       <div v-if="m.deceased">
         <dt><label for="dday">Date of death</label></dt>

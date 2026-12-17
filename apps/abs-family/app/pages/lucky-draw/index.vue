@@ -25,7 +25,7 @@ const replies = shallowRef<ReturnType<typeof useRsvps>>()
 watch(eventId, (id) => { replies.value = id ? useRsvps(id) : undefined; replies.value?.load() })
 const fromRsvp = computed(() => {
   const byId = new Map(members.value.map((m) => [m.id, m]))
-  return (replies.value?.rsvps.value ?? []).filter((r) => wanted.value.includes(r.status) && byId.has(r.memberId)).map((r) => ({ id: r.memberId, name: byId.get(r.memberId)!.name, father: fatherName(byId.get(r.memberId)!.fatherId) }))
+  return (replies.value?.rsvps.value ?? []).filter((r) => wanted.value.includes(r.status) && byId.has(r.memberId) && !byId.get(r.memberId)!.animal).map((r) => ({ id: r.memberId, name: byId.get(r.memberId)!.name, father: fatherName(byId.get(r.memberId)!.fatherId) }))
 })
 
 const entrants = computed(() => (source.value === 'database' ? fromDatabase.value : fromRsvp.value))

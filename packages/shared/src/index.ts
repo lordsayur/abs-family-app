@@ -63,3 +63,8 @@ export interface FamilyEvent {
 }
 
 export type RsvpStatus = 'going' | 'maybe' | 'not_going'
+
+/** Common house pets, with the icon shown on the tree. */
+export const ANIMAL_TYPES: Record<string, string> = {
+  Cat: '🐱', Dog: '🐶', Rabbit: '🐰', Hamster: '🐹', 'Guinea pig': '🐹', Bird: '🐦', Parrot: '🦜', Fish: '🐠', Turtle: '🐢', Chicken: '🐔', Horse: '🐴', Goat: '🐐', Other: '🐾',
+}

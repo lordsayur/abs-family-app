@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ANIMAL_TYPES } from '@abs-family/shared'
 const { members, status, pending, syncNow, get, update, addSpouse, addChildren } = useFamilyMembers()
 // auto-sync is off on every visit; while on, sync every 5s (skipped if a sync is already running)
 const auto = ref(false)
@@ -13,7 +14,7 @@ const rows = computed(() => buildRows(members.value, generations.value))
 
 // folds, child limit and focus are remembered on this device
 const VIEW_KEY = 'abs-family:tree-view:v1'
-const saved = reactive({ folded: [] as string[], showAll: [] as string[], limit: 0, focusId: '', depth: 0 })
+const saved = reactive({ folded: [] as string[], showAll: [] as string[], limit: 0, hideAnimals: false, focusId: '', depth: 0 })
 if (import.meta.client) {
   try { Object.assign(saved, JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}')) } catch { /* keep defaults */ }
   const f = useRoute().query.focus
@@ -21,7 +22,7 @@ if (import.meta.client) {
 }
 watch(saved, (v) => localStorage.setItem(VIEW_KEY, JSON.stringify(v)), { deep: true })
 
-const layout = computed(() => layoutTree(members.value, ROOT_ID, {
+const layout = computed(() => layoutTree(saved.hideAnimals ? members.value.filter((m) => !m.animal) : members.value, ROOT_ID, {
   folded: new Set(saved.folded), showAll: new Set(saved.showAll), limit: saved.limit,
   focusId: saved.focusId, depth: saved.depth, focusGen: generations.value.get(saved.focusId),
 }))
@@ -205,6 +206,7 @@ const wheel = (e: WheelEvent) => {
         <MemberAvatar :member="p.member" />
         <input v-if="editingId === p.member.id" v-model="draft" v-focus maxlength="60" @keydown.enter="commit" @blur="commit">
         <span v-else>{{ p.member.name }}</span>
+        <span v-if="p.member.animal" class="pet" :title="p.member.animalType ?? 'Animal'" role="img" :aria-label="p.member.animalType ?? 'Animal'">{{ ANIMAL_TYPES[p.member.animalType ?? ''] ?? '🐾' }}</span>
         <span v-if="isIncomplete(p.member)" class="warn" title="Details incomplete" role="img" aria-label="Details incomplete">!</span>
         <button v-if="p.childBtn" class="mini mini-child" data-add="child" aria-label="Add child">+</button>
         <button v-if="p.addSpouse" class="mini" :class="`mini-spouse-${p.addSpouse}`" data-add="spouse" aria-label="Add spouse">+</button>
@@ -223,7 +225,7 @@ const wheel = (e: WheelEvent) => {
       </ul>
     </div>
     <details>
-      <summary>View{{ saved.focusId || saved.limit ? ' •' : '' }}</summary>
+      <summary>View{{ saved.focusId || saved.limit || saved.hideAnimals ? ' •' : '' }}</summary>
       <div class="tree-opts">
         <label>Show family of
           <select v-model="saved.focusId"><option value="">Whole family</option><option v-for="m in parentOptions" :key="m.id" :value="m.id">{{ m.name }}</option></select>
@@ -232,6 +234,7 @@ const wheel = (e: WheelEvent) => {
           <select v-model.number="saved.depth"><option v-for="[n, label] in DEPTHS" :key="n" :value="n">{{ label }}</option></select>
         </label>
         <label class="check"><input v-model.number="saved.limit" type="checkbox" :true-value="3" :false-value="0"> Max 3 children per couple</label>
+        <label class="check"><input v-model="saved.hideAnimals" type="checkbox"> Hide animals</label>
         <button v-if="saved.folded.length || saved.showAll.length" class="btn small" @click="saved.folded = []; saved.showAll = []">Reset folds</button>
       </div>
     </details>

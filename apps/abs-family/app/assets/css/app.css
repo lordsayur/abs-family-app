@@ -269,7 +269,7 @@ section + section { margin-top: 28px; }
 .avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--border); }
 .card .avatar { width: 44px; height: 44px; }
 .node .avatar { width: 32px; height: 32px; pointer-events: none; }
-.node > span:not(.warn):not(.mini) { min-width: 0; overflow-wrap: anywhere; }
+.node > span:not(.warn):not(.mini):not(.pet) { min-width: 0; overflow-wrap: anywhere; }
 .photo { display: flex; align-items: center; gap: 16px; margin: 0 0 20px; }
 .photo .avatar { width: 72px; height: 72px; }
 .photo .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -329,3 +329,5 @@ section + section { margin-top: 28px; }
 .btn.fest:active { transform: scale(.98); }
 .btn.fest:disabled { color: #ffffffb0; background: #5b5560; box-shadow: none; opacity: .75; }
 .btn.fest.alt { color: var(--text); background: var(--surface); border: 2px solid #ff9f1c; box-shadow: none; }
+
+.pet { position: absolute; bottom: -8px; right: -6px; font-size: 14px; line-height: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 50%; padding: 2px; }
